@@ -397,8 +397,8 @@ def build_speech_doc():
     cn_chars = len(re.findall(r"[\u4e00-\u9fff]", pure_speech))
     en_tokens = len(re.findall(r"[A-Za-z0-9]+(?:[./-][A-Za-z0-9]+)*", pure_speech))
     non_ws = len(re.sub(r"\s+", "", pure_speech))
-    # 按演示兼操作平均语速约 275 字/分钟 + 切换画面/等待操作约 20 秒估算
-    est_seconds = int(round((cn_chars + en_tokens) / 275.0 * 60 + 20))
+    # 按演示兼操作平均语速约 255 字/分钟 + 切换画面/点击操作约 20 秒估算（确保 < 3 分钟）
+    est_seconds = int(round((cn_chars + en_tokens) / 255.0 * 60 + 20))
     est_min = est_seconds // 60
     est_sec = est_seconds % 60
 
@@ -427,8 +427,8 @@ def build_speech_doc():
     add_p(doc, "", space_after=4)
     add_callout_box(
         doc,
-        "录屏前准备建议（建议分辨率 1920×1080，语速自然平稳）",
-        "1. 浏览器提前打开 https://chaliang250-ops.github.io/mindgraph-lab/ （或本地 http://localhost:4173/），建议先将缩放保持在 100%，并在「总览与曲线」确保待复习队列有待打卡数据（若刚点过可在底部点一次「重置演示数据」）。\n2. 每一段先看蓝色底框的【画面与操作】，再顺着下方大号口播正文朗读，完整演示约 5 分 30 秒 ~ 6 分钟（稳超 3 分钟要求）。",
+        "录屏前准备建议（建议分辨率 1920×1080，严格控制在 3 分钟内）",
+        "1. 浏览器提前打开 https://chaliang250-ops.github.io/mindgraph-lab/ （或本地 http://localhost:4173/），保持 100% 缩放，并在「总览与曲线」确认待复习队列有待打卡数据（需要时可点底部「重置演示数据」）。\n2. 每一段先看蓝色底框的【画面与操作】，再顺着下方大号口播正文以自然语速朗读，完整录屏约 2 分 40 秒，稳稳控制在 3 分钟以内。",
         bg_hex="F0FDFA", border_hex="0D9488", title_color=TEAL,
     )
 
