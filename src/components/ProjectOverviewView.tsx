@@ -7,9 +7,7 @@ import {
   BrainCircuit,
   Bug,
   Check,
-  CheckCircle2,
   Download,
-  FileText,
   Layers,
   RotateCcw,
   ShieldAlert,
@@ -30,54 +28,6 @@ interface ProjectOverviewViewProps {
   onReviewNode: (courseId: string, nodeId: string) => void;
   onLocateNode: (courseId: string, nodeId: string) => void;
 }
-
-const BMC_BLOCKS = [
-  {
-    title: '重要伙伴 (KP)',
-    items: '大模型 API 算力平台；学院学霸与助教共创官；校级创新创业孵化基地。',
-    bg: 'bg-slate-50 border-slate-200',
-  },
-  {
-    title: '关键业务 (KA)',
-    items: 'AI 图谱抽取与工作流调优；理工科课程模板库迭代；学术合规风控。',
-    bg: 'bg-white border-slate-200',
-  },
-  {
-    title: '价值主张 (VP)',
-    items: '3 分钟生成课程图谱；实验报告梳理提效 70%；不替代思考、拒绝幻觉的知识闭环。',
-    bg: 'bg-blue-50/70 border-blue-200',
-  },
-  {
-    title: '客户关系 (CR)',
-    items: '微信种子共创群敏捷响应；期末复习打卡挑战赛；老带新算力双向激励。',
-    bg: 'bg-white border-slate-200',
-  },
-  {
-    title: '客户细分 (CS)',
-    items: '核心：高校计科、物联网等理工科在校生；延伸：蓝桥杯与考研 408 冲刺群体。',
-    bg: 'bg-amber-50/70 border-amber-200',
-  },
-  {
-    title: '核心资源 (KR)',
-    items: '轻量化图谱抽取引擎；计科/物联课纲本体模板库；本院 700+ 同学首批信任池。',
-    bg: 'bg-white border-slate-200',
-  },
-  {
-    title: '渠道通路 (CH)',
-    items: '班级学习群与技术社团口碑裂变；GitHub 开源示范；CSDN/B站教程引流。',
-    bg: 'bg-white border-slate-200',
-  },
-  {
-    title: '成本结构 (C$)',
-    items: '静态托管零服务器费用（GitHub Pages/Vercel）；BYOK 模式大幅压低算力成本。',
-    bg: 'bg-rose-50/60 border-rose-200',
-  },
-  {
-    title: '收入来源 (R$)',
-    items: '基础功能免费（本地引擎）；订阅会员 19.9 元/学期 · 35 元/学年；冲刺图谱包 9.9 元。',
-    bg: 'bg-teal-50/70 border-teal-200',
-  },
-];
 
 interface NodeWithRetention {
   courseId: string;
@@ -667,29 +617,6 @@ export function ProjectOverviewView({
         </div>
       </div>
 
-      {/* 商业模式画布 BMC 九宫格展示 */}
-      <div className="rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xs backdrop-blur-xs">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-bold text-slate-900">商业模式画布 (BMC) 全景视图</h2>
-            <p className="text-xs text-slate-500">对应期末商业计划书九大核心模块与风险合规设计</p>
-          </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            P1 风险已内置硬性合规拦截
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          {BMC_BLOCKS.map((b) => (
-            <div key={b.title} className={`rounded-xl border p-3.5 ${b.bg}`}>
-              <h3 className="text-xs font-bold text-slate-800">{b.title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{b.items}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* 数据备份与恢复管理 */}
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xs backdrop-blur-xs sm:flex-row sm:items-center">
         <div>
@@ -738,11 +665,6 @@ export function ProjectOverviewView({
           </button>
         </div>
       </div>
-
-      {/* 隐藏引用保证图标导入不报未使用（或可直接展示） */}
-      <span className="hidden">
-        <FileText />
-      </span>
     </div>
   );
 }
