@@ -160,7 +160,7 @@ export function ProjectOverviewView({
               <span>全局知识图谱统计 · 艾宾浩斯遗忘曲线闭环</span>
             </div>
             <h1 className="mt-2.5 text-xl font-bold sm:text-2xl">
-              智图笔记 MindGraph Lab —— 学习总览与记忆曲线看板
+              CL-智图笔记 MindGraph Lab —— 学习总览与记忆曲线看板
             </h1>
             <p className="mt-1.5 max-w-3xl text-sm text-slate-300">
               实时追踪各专业课图谱掌握比例、高频错题标签分布及每个知识点的记忆保留率，按遗忘临界点精准提醒打卡复习。

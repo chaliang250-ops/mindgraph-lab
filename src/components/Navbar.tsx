@@ -51,7 +51,7 @@ export function Navbar({
           <div>
             <div className="flex items-center gap-1.5">
               <span className="text-base font-bold tracking-tight text-slate-900">
-                智图笔记
+                CL-智图笔记
               </span>
               <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
                 MindGraph Lab

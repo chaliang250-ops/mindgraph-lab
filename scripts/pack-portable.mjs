@@ -159,8 +159,8 @@ fs.writeFileSync(path.join(portableDir, 'server.ps1'), serverPs1, 'utf8');
 const batContent = [
   '@echo off',
   'chcp 65001 >nul',
-  'title 智图笔记 MindGraph Lab 本地一键启动器',
-  'echo 正在启动《智图笔记 MindGraph Lab》本地服务，请稍候...',
+  'title CL-智图笔记 MindGraph Lab 本地一键启动器',
+  'echo 正在启动《CL-智图笔记 MindGraph Lab》本地服务，请稍候...',
   'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0server.ps1"',
   'if errorlevel 1 (',
   '  echo.',
@@ -192,7 +192,7 @@ singleHtml = singleHtml.replace(
 fs.writeFileSync(path.join(portableDir, '智图笔记_离线单文件版.html'), singleHtml, 'utf8');
 
 // 4. Usage instructions (UTF-8 with BOM for Notepad)
-const readmeTxt = `\uFEFF《智图笔记 MindGraph Lab》本地一键启动包 使用说明
+const readmeTxt = `\uFEFF《CL-智图笔记 MindGraph Lab》本地一键启动包 使用说明
 ======================================================
 
 【方式一：推荐】双击运行本地服务（完整功能与最佳兼容性）

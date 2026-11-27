@@ -187,7 +187,7 @@ def build_design_doc():
     p.paragraph_format.space_after = Pt(4)
     r_tag = p.add_run("PROJECT DESIGN SPECIFICATION  |  开源项目设计说明书\n")
     set_run_font(r_tag, "微软雅黑", 9.0, True, RGBColor(94, 234, 212))
-    r_title = p.add_run("《智图笔记 MindGraph Lab》项目设计说明文档\n")
+    r_title = p.add_run("《CL-智图笔记 MindGraph Lab》项目设计说明文档\n")
     set_run_font(r_title, "微软雅黑", 16.5, True, WHITE)
     r_sub = p.add_run("面向理工科大学生的 AI 知识图谱与实验报告辅助工作台")
     set_run_font(r_sub, "微软雅黑", 10.5, False, RGBColor(203, 213, 225))
@@ -198,7 +198,7 @@ def build_design_doc():
         doc,
         ["项目属性", "详细信息"],
         [
-            ["项目名称", "智图笔记（MindGraph Lab）"],
+            ["项目名称", "CL-智图笔记（MindGraph Lab）"],
             ["在线体验网页", "https://chaliang250-ops.github.io/mindgraph-lab/"],
             ["GitHub 开源仓库", "https://github.com/chaliang250-ops/mindgraph-lab （MIT 开源协议）"],
             ["技术栈选型", "React 19 + TypeScript 5.8 + Vite 6 + Tailwind CSS v4 + LocalStorage"],
@@ -241,7 +241,7 @@ def build_design_doc():
     add_callout_box(
         doc,
         "核心设计哲学：不替代思考，只消灭机械整理内耗",
-        "智图笔记拒绝成为“代写作业生成器”，而是通过「知识图谱可视化 + 学术合规实验工作台 + 错题联动沉淀 + 艾宾浩斯记忆打卡」四位一体的闭环设计，帮助学生把精力集中在理解原理、编写代码与复盘错题本身。",
+        "CL-智图笔记拒绝成为“代写作业生成器”，而是通过「知识图谱可视化 + 学术合规实验工作台 + 错题联动沉淀 + 艾宾浩斯记忆打卡」四位一体的闭环设计，帮助学生把精力集中在理解原理、编写代码与复盘错题本身。",
     )
     add_p(
         doc,
@@ -417,7 +417,7 @@ def build_speech_doc():
     p.paragraph_format.space_after = Pt(2)
     r1 = p.add_run("DEMO VIDEO SCRIPT  |  项目录屏演示提词演讲稿\n")
     set_run_font(r1, "微软雅黑", 9.0, True, RGBColor(147, 197, 253))
-    r2 = p.add_run("《智图笔记 MindGraph Lab》展示视频演讲稿\n")
+    r2 = p.add_run("《CL-智图笔记 MindGraph Lab》展示视频演讲稿\n")
     set_run_font(r2, "微软雅黑", 16.0, True, WHITE)
     r3 = p.add_run(
         f"纯口播词统计：{cn_chars + en_tokens} 字/词（不含标点，含标点共 {non_ws} 字符） · 配合操作演示预计总时长约 {est_min} 分 {est_sec:02d} 秒"

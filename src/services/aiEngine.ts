@@ -456,7 +456,7 @@ export async function generateLabReport(
 }> {
   if (aiConfig.enabled && aiConfig.apiKey.trim()) {
     try {
-      const sys = `你是《智图笔记 MindGraph Lab》的实验报告结构化梳理助手。
+      const sys = `你是《CL-智图笔记 MindGraph Lab》的实验报告结构化梳理助手。
 严格遵守学术诚信原则：绝不编造虚假实验数据，必须严格基于学生提供的实操代码和终端运行结果进行原理梳理、逻辑拆解与报错诊断；结论部分仅给出结构框架并留出学生个人复盘引导。
 请返回纯 JSON 对象，字段如下：
 {

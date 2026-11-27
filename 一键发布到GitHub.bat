@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title 智图笔记 MindGraph Lab — 一键发布到 GitHub Pages
+title CL-智图笔记 MindGraph Lab — 一键发布到 GitHub Pages
 
 echo ==========================================================
-echo   智图笔记 MindGraph Lab · 一键推送到 GitHub 仓库
+echo   CL-智图笔记 MindGraph Lab · 一键推送到 GitHub 仓库
 echo ==========================================================
 echo.
 

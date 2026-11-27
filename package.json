@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "智图笔记 MindGraph Lab — 面向理工科大学生的 AI 知识图谱与实验报告辅助助手",
+  "description": "CL-智图笔记 MindGraph Lab — 面向理工科大学生的 AI 知识图谱与实验报告辅助助手",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
