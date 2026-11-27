@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
+  BrainCircuit,
   Bug,
+  Check,
   CheckCircle2,
   Clock,
   Download,
@@ -18,6 +20,7 @@ import {
 } from 'lucide-react';
 import type { AiConfig, CourseGraph, DebugEntry, GraphNode, MasteryStatus } from '../types';
 import { generateGraphFromNotes } from '../services/aiEngine';
+import { calcRetention } from '../utils/ebbinghaus';
 
 interface KnowledgeGraphViewProps {
   courses: CourseGraph[];
@@ -28,6 +31,7 @@ interface KnowledgeGraphViewProps {
   onSelectCourse: (courseId: string) => void;
   onSelectNode: (nodeId: string | null) => void;
   onUpdateNodeMastery: (courseId: string, nodeId: string, mastery: MasteryStatus) => void;
+  onReviewNode: (courseId: string, nodeId: string) => void;
   onAddCourse: (course: CourseGraph) => void;
   onJumpToVaultWithNode: (courseId: string, nodeId: string) => void;
   onJumpToLab: (courseId: string) => void;
@@ -106,6 +110,7 @@ export function KnowledgeGraphView({
   onSelectCourse,
   onSelectNode,
   onUpdateNodeMastery,
+  onReviewNode,
   onAddCourse,
   onJumpToVaultWithNode,
   onJumpToLab,
@@ -392,6 +397,8 @@ export function KnowledgeGraphView({
               onMouseUp={handleSvgMouseUp}
               onMouseLeave={handleSvgMouseUp}
               onWheel={(e) => {
+                // 按住 Ctrl/Cmd 时放行给全局 UI 缩放监听
+                if (e.ctrlKey || e.metaKey) return;
                 e.preventDefault();
                 const delta = e.deltaY < 0 ? 0.08 : -0.08;
                 setZoom((z) => Math.min(1.6, Math.max(0.65, Number((z + delta).toFixed(2)))));
@@ -641,6 +648,44 @@ export function KnowledgeGraphView({
                     })}
                   </div>
                 </div>
+
+                {/* 艾宾浩斯记忆保留率 */}
+                {(() => {
+                  const ret = calcRetention(activeSelectedNode);
+                  const barColor =
+                    ret.urgency === 'critical'
+                      ? 'bg-rose-500'
+                      : ret.urgency === 'due'
+                      ? 'bg-amber-500'
+                      : 'bg-teal-500';
+                  return (
+                    <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+                          <BrainCircuit className="h-3.5 w-3.5 text-blue-600" />
+                          <span>记忆保留率：{ret.retention}%</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onReviewNode(activeCourse.id, activeSelectedNode.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
+                        >
+                          <Check className="h-3 w-3" />
+                          <span>打卡复习</span>
+                        </button>
+                      </div>
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className={`h-full rounded-full transition-all ${barColor}`}
+                          style={{ width: `${ret.retention}%` }}
+                        />
+                      </div>
+                      <p className="mt-1.5 text-[11px] text-slate-600">
+                        第 {ret.stage + 1} 轮记忆周期 · 已间隔 {ret.elapsedDays} 天 · {ret.nextReviewLabel}
+                      </p>
+                    </div>
+                  );
+                })()}
 
                 {/* 核心要点 */}
                 <div className="rounded-xl bg-slate-50 p-3">

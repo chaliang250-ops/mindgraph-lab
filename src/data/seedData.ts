@@ -1,4 +1,4 @@
-import type { AiConfig, CourseGraph, DebugEntry } from '../types';
+import type { AiConfig, CourseGraph, DebugEntry, UiPreferences } from '../types';
 
 export const DEFAULT_AI_CONFIG: AiConfig = {
   enabled: false,
@@ -7,7 +7,19 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
   model: 'deepseek-chat',
 };
 
-export const INITIAL_COURSES: CourseGraph[] = [
+export const DEFAULT_UI_PREFERENCES: UiPreferences = {
+  uiScale: 1,
+  bgPreset: 'slate',
+  customBgUrl: '',
+  bgOverlayOpacity: 0.72,
+  bgBlur: 4,
+};
+
+function daysAgoIso(days: number): string {
+  return new Date(Date.now() - days * 86_400_000).toISOString();
+}
+
+const RAW_COURSES: CourseGraph[] = [
   {
     id: 'ds',
     name: '数据结构与算法',
@@ -326,6 +338,32 @@ export const INITIAL_COURSES: CourseGraph[] = [
     ],
   },
 ];
+
+export const INITIAL_COURSES: CourseGraph[] = RAW_COURSES.map((course, cIdx) => ({
+  ...course,
+  nodes: course.nodes.map((node, nIdx) => {
+    const seed = cIdx * 7 + nIdx;
+    if (node.mastery === 'weak') {
+      return {
+        ...node,
+        reviewStage: seed % 2,
+        lastReviewedAt: daysAgoIso(1.1 + (seed % 4) * 0.45),
+      };
+    }
+    if (node.mastery === 'review') {
+      return {
+        ...node,
+        reviewStage: 2,
+        lastReviewedAt: daysAgoIso(1.8 + (seed % 3) * 0.65),
+      };
+    }
+    return {
+      ...node,
+      reviewStage: 4 + (seed % 2),
+      lastReviewedAt: daysAgoIso(0.5 + (seed % 5) * 0.75),
+    };
+  }),
+}));
 
 export const INITIAL_DEBUG_ENTRIES: DebugEntry[] = [
   {

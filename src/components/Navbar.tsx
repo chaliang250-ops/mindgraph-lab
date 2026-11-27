@@ -5,6 +5,7 @@ import {
   FlaskConical,
   LayoutDashboard,
   Network,
+  Palette,
   Sparkles,
 } from 'lucide-react';
 import type { AiConfig, NavTab } from '../types';
@@ -13,26 +14,30 @@ interface NavbarProps {
   activeTab: NavTab;
   onTabChange: (tab: NavTab) => void;
   aiConfig: AiConfig;
+  uiScale: number;
   onOpenAiModal: () => void;
+  onOpenAppearanceModal: () => void;
 }
 
 const NAV_ITEMS: Array<{ id: NavTab; label: string; icon: typeof Network }> = [
   { id: 'graph', label: '知识图谱', icon: Network },
   { id: 'lab', label: '实验工作台', icon: FlaskConical },
   { id: 'vault', label: '错题代码库', icon: Bug },
-  { id: 'overview', label: '项目概览', icon: LayoutDashboard },
+  { id: 'overview', label: '总览与曲线', icon: LayoutDashboard },
 ];
 
 export function Navbar({
   activeTab,
   onTabChange,
   aiConfig,
+  uiScale,
   onOpenAiModal,
+  onOpenAppearanceModal,
 }: NavbarProps) {
   const isRemote = aiConfig.enabled && Boolean(aiConfig.apiKey.trim());
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/88 backdrop-blur-md">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
         {/* Brand */}
         <button
@@ -81,26 +86,43 @@ export function Navbar({
           })}
         </nav>
 
-        {/* AI Engine Status Button */}
-        <button
-          type="button"
-          onClick={onOpenAiModal}
-          className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${
-            isRemote
-              ? 'border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100'
-              : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-          }`}
-        >
-          {isRemote ? (
-            <Sparkles className="h-3.5 w-3.5 text-teal-600" />
-          ) : (
-            <Cpu className="h-3.5 w-3.5 text-blue-600" />
-          )}
-          <span>{isRemote ? `已连 ${aiConfig.model || '自定义 API'}` : '本地智能引擎'}</span>
-          <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-slate-500 shadow-2xs">
-            配置
-          </span>
-        </button>
+        {/* Right Controls: 外观缩放 + AI 引擎 */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onOpenAppearanceModal}
+            title="自定义背景与 UI 缩放（支持 Ctrl+滚轮）"
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-blue-300 hover:bg-blue-50/50"
+          >
+            <Palette className="h-3.5 w-3.5 text-blue-600" />
+            <span>外观</span>
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
+              {Math.round(uiScale * 100)}%
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenAiModal}
+            className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${
+              isRemote
+                ? 'border-teal-200 bg-teal-50 text-teal-700 hover:bg-teal-100'
+                : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {isRemote ? (
+              <Sparkles className="h-3.5 w-3.5 text-teal-600" />
+            ) : (
+              <Cpu className="h-3.5 w-3.5 text-blue-600" />
+            )}
+            <span className="hidden sm:inline">
+              {isRemote ? `已连 ${aiConfig.model || '自定义 API'}` : '本地智能引擎'}
+            </span>
+            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-slate-500 shadow-2xs">
+              配置
+            </span>
+          </button>
+        </div>
       </div>
     </header>
   );

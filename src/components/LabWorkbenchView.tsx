@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { DEMO_LAB_SAMPLE } from '../data/seedData';
+import { RECOMMENDED_DEBUG_TAGS } from './DebugVaultView';
 import {
   downloadTextFile,
   exportReportToMarkdown,
@@ -59,6 +60,7 @@ export function LabWorkbenchView({
   const [bugTitle, setBugTitle] = useState('');
   const [bugErrorMsg, setBugErrorMsg] = useState('');
   const [bugRootCause, setBugRootCause] = useState('');
+  const [bugTagsInput, setBugTagsInput] = useState('');
   const [bugBeforeCode, setBugBeforeCode] = useState('');
 
   const selectedCourse = courses.find((c) => c.id === courseId) || courses[0];
@@ -171,6 +173,7 @@ export function LabWorkbenchView({
       activeReport.terminalOutput.split(/\r?\n/)[0] || '边界指针未判空 / 运行异常',
     );
     setBugRootCause('在修改指针或访问边界元素前，缺少空值检查与上下文暂存。');
+    setBugTagsInput('实验工作台沉淀');
     setBugBeforeCode('// 请补充修复前的缺陷代码片段\n' + activeReport.code.slice(0, 260));
     setShowSaveBugModal(true);
   };
@@ -180,6 +183,10 @@ export function LabWorkbenchView({
       onToast('请完善错题标题并选择关联的知识图谱节点');
       return;
     }
+    const extraTags = bugTagsInput
+      .split(/[,，、\s]+/)
+      .map((t) => t.trim())
+      .filter(Boolean);
     const entry: DebugEntry = {
       id: `dbg-${Date.now()}`,
       courseId: selectedCourse.id,
@@ -190,7 +197,7 @@ export function LabWorkbenchView({
       beforeCode: bugBeforeCode,
       afterCode: activeReport.code.slice(0, 420),
       language: activeReport.language,
-      tags: [activeReport.language, '实验工作台沉淀'],
+      tags: Array.from(new Set([activeReport.language, ...(extraTags.length ? extraTags : ['实验工作台沉淀'])])),
       createdAt: new Date().toLocaleString('zh-CN', { hour12: false }),
     };
     onAddDebugEntry(entry);
@@ -560,6 +567,40 @@ export function LabWorkbenchView({
                   onChange={(e) => setBugRootCause(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 p-2.5 text-xs focus:border-blue-500 focus:outline-none"
                 />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">标签（逗号/空格分隔，支持推荐点选）</label>
+                <input
+                  type="text"
+                  value={bugTagsInput}
+                  onChange={(e) => setBugTagsInput(e.target.value)}
+                  placeholder="例如：野指针, 边界条件"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                />
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {RECOMMENDED_DEBUG_TAGS.map((tag) => {
+                    const arr = bugTagsInput.split(/[,，、\s]+/).map((t) => t.trim()).filter(Boolean);
+                    const active = arr.includes(tag);
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => {
+                          const next = active ? arr.filter((t) => t !== tag) : [...arr, tag];
+                          setBugTagsInput(next.join(', '));
+                        }}
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                          active
+                            ? 'border-blue-600 bg-blue-600 text-white'
+                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        + {tag}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div>

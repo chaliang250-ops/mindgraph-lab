@@ -2,6 +2,16 @@ export type MasteryStatus = 'mastered' | 'weak' | 'review';
 
 export type NavTab = 'graph' | 'lab' | 'vault' | 'overview';
 
+export type BackgroundPreset = 'slate' | 'aurora' | 'mint' | 'paper' | 'midnight' | 'custom';
+
+export interface UiPreferences {
+  uiScale: number;
+  bgPreset: BackgroundPreset;
+  customBgUrl: string;
+  bgOverlayOpacity: number;
+  bgBlur: number;
+}
+
 export interface GraphNode {
   id: string;
   label: string;
@@ -11,6 +21,8 @@ export interface GraphNode {
   keyPoints: string[];
   commonPitfalls: string[];
   mastery: MasteryStatus;
+  lastReviewedAt?: string;
+  reviewStage?: number;
   x?: number;
   y?: number;
 }
@@ -75,4 +87,5 @@ export interface AppState {
   debugEntries: DebugEntry[];
   reportHistory: LabReportDraft[];
   aiConfig: AiConfig;
+  uiPreferences: UiPreferences;
 }

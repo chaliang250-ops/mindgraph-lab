@@ -1,5 +1,6 @@
 import {
   DEFAULT_AI_CONFIG,
+  DEFAULT_UI_PREFERENCES,
   INITIAL_COURSES,
   INITIAL_DEBUG_ENTRIES,
 } from '../data/seedData';
@@ -14,6 +15,7 @@ export function getInitialState(): AppState {
     debugEntries: structuredClone(INITIAL_DEBUG_ENTRIES),
     reportHistory: [],
     aiConfig: { ...DEFAULT_AI_CONFIG },
+    uiPreferences: { ...DEFAULT_UI_PREFERENCES },
   };
 }
 
@@ -35,6 +37,10 @@ export function loadState(): AppState {
       aiConfig: {
         ...DEFAULT_AI_CONFIG,
         ...(parsed.aiConfig || {}),
+      },
+      uiPreferences: {
+        ...DEFAULT_UI_PREFERENCES,
+        ...(parsed.uiPreferences || {}),
       },
     };
   } catch {
@@ -73,6 +79,10 @@ export function importBackupJson(jsonText: string): AppState {
     aiConfig: {
       ...DEFAULT_AI_CONFIG,
       ...(parsed.aiConfig || {}),
+    },
+    uiPreferences: {
+      ...DEFAULT_UI_PREFERENCES,
+      ...(parsed.uiPreferences || {}),
     },
   };
   saveState(next);
