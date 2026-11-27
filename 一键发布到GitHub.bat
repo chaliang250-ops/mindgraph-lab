@@ -10,7 +10,9 @@ echo.
 
 git remote get-url origin >nul 2>&1
 if errorlevel 1 (
-  git remote add origin https://github.com/chaliang606/mindgraph-lab.git
+  git remote add origin https://github.com/chaliang250-ops/mindgraph-lab.git
+) else (
+  git remote set-url origin https://github.com/chaliang250-ops/mindgraph-lab.git
 )
 
 echo 当前远程仓库地址：
@@ -37,15 +39,15 @@ echo.
 echo ==========================================================
 echo   推送成功！接下来最后一步开启网页托管：
 echo   1. 打开仓库 Pages 设置页：
-echo      https://github.com/chaliang606/mindgraph-lab/settings/pages
+echo      https://github.com/chaliang250-ops/mindgraph-lab/settings/pages
 echo   2. 在 "Build and deployment -> Source" 中选择 "GitHub Actions"
 echo   3. 等待约 1 分钟后即可通过以下公网链接访问：
-echo      https://chaliang606.github.io/mindgraph-lab/
+echo      https://chaliang250-ops.github.io/mindgraph-lab/
 echo ==========================================================
 echo.
 choice /c YN /m "是否立即打开 GitHub Pages 设置页面?"
 if errorlevel 2 goto :end
-start "" "https://github.com/chaliang606/mindgraph-lab/settings/pages"
+start "" "https://github.com/chaliang250-ops/mindgraph-lab/settings/pages"
 
 :end
 pause
