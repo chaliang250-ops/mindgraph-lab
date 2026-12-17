@@ -3,9 +3,11 @@ import {
   ImagePlus,
   Minus,
   Monitor,
+  Moon,
   Palette,
   Plus,
   RotateCcw,
+  Sun,
   Trash2,
   X,
 } from 'lucide-react';
@@ -28,38 +30,38 @@ export const BACKGROUND_PRESETS: Array<{
 }> = [
   {
     id: 'slate',
-    name: '极简科技灰',
-    desc: '清爽学术默认底色',
-    previewStyle: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
-  },
-  {
-    id: 'aurora',
-    name: '极光蓝青',
-    desc: '蓝青渐变轻盈通透',
-    previewStyle:
-      'radial-gradient(circle at 15% 20%, #bfdbfe 0%, transparent 45%), radial-gradient(circle at 85% 25%, #99f6e4 0%, transparent 45%), linear-gradient(135deg, #eff6ff 0%, #f0fdfa 100%)',
-  },
-  {
-    id: 'mint',
-    name: '护眼薄荷',
-    desc: '柔和绿调久看不累',
-    previewStyle:
-      'radial-gradient(circle at 80% 80%, #bbf7d0 0%, transparent 50%), linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%)',
-  },
-  {
-    id: 'paper',
-    name: '暖纸书卷',
-    desc: '类纸质护眼阅读感',
-    previewStyle:
-      'radial-gradient(circle at 20% 80%, #fde68a 0%, transparent 45%), linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
+    name: '建筑暖纸',
+    desc: 'SOTD 默认 #F1EEE7 暖米石',
+    previewStyle: 'linear-gradient(135deg, #f1eee7 0%, #e7e2d6 100%)',
   },
   {
     id: 'midnight',
-    name: '深海暗夜',
-    desc: '深蓝极客沉浸氛围',
+    name: '碳黑工作台',
+    desc: '#232323 极客高对比碳黑',
     previewStyle:
-      'radial-gradient(circle at 20% 20%, #1d4ed8 0%, transparent 45%), radial-gradient(circle at 80% 75%, #0f766e 0%, transparent 45%), linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
+      'radial-gradient(circle at 82% 18%, rgba(255,145,0,0.22) 0%, transparent 42%), linear-gradient(135deg, #191919 0%, #232323 100%)',
     isDark: true,
+  },
+  {
+    id: 'paper',
+    name: '暖杏手稿',
+    desc: '温润书卷弱光晕底色',
+    previewStyle:
+      'radial-gradient(circle at 20% 80%, rgba(245, 194, 107, 0.35) 0%, transparent 50%), linear-gradient(135deg, #f5efe2 0%, #ede4d0 100%)',
+  },
+  {
+    id: 'aurora',
+    name: '冷灰蓝图',
+    desc: '工程建筑蓝图冷灰调',
+    previewStyle:
+      'radial-gradient(circle at 85% 20%, rgba(148, 163, 184, 0.25) 0%, transparent 45%), linear-gradient(135deg, #edf0f3 0%, #e2e7ed 100%)',
+  },
+  {
+    id: 'mint',
+    name: '静谧灰绿',
+    desc: '低饱和护眼实验室调',
+    previewStyle:
+      'radial-gradient(circle at 80% 80%, rgba(110, 175, 145, 0.24) 0%, transparent 50%), linear-gradient(135deg, #ebf2ee 0%, #e1ebe5 100%)',
   },
 ];
 
@@ -107,6 +109,8 @@ export function AppearanceModal({
 
   if (!isOpen) return null;
 
+  const activeTheme: 'light' | 'dark' =
+    preferences.themeMode ?? (preferences.bgPreset === 'midnight' ? 'dark' : 'light');
   const scalePercent = Math.round(preferences.uiScale * 100);
 
   const clampScale = (val: number) =>
@@ -140,43 +144,109 @@ export function AppearanceModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white shadow-xl">
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <div className="flex items-center gap-2">
-            <Palette className="h-5 w-5 text-blue-600" />
-            <h2 className="text-base font-bold text-slate-900">界面外观与 UI 大小调节</h2>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="arch-panel w-full max-w-xl overflow-hidden rounded-lg">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-[4px] bg-[#191919] text-[#ff9100]">
+              <Palette className="h-4 w-4" />
+            </span>
+            <div>
+              <h2 className="text-sm font-bold text-[var(--ink-primary)]">
+                界面主题、壁纸与 UI 缩放调节
+              </h2>
+              <p className="font-mono text-[10px] tracking-wider text-[var(--ink-muted)] uppercase">
+                APPEARANCE &amp; VIEWPORT SCALE ARCHITECTURE
+              </p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-[4px] p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-primary)]"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="max-h-[75vh] space-y-5 overflow-y-auto px-6 py-5">
+          {/* 明暗主题切换栏 */}
+          <div className="arch-surface-2 rounded-lg p-3.5">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="font-mono text-[11px] font-semibold tracking-wider text-[var(--ink-primary)] uppercase">
+                THEME MODE // 建筑明暗模式
+              </span>
+              <span className="font-mono text-[10px] text-[#ff9100]">
+                {activeTheme === 'dark' ? 'CARBON #232323' : 'BONE #F1EEE7'}
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdate({
+                    ...preferences,
+                    themeMode: 'light',
+                    bgPreset: preferences.bgPreset === 'midnight' ? 'slate' : preferences.bgPreset,
+                  })
+                }
+                className={`flex items-center justify-center gap-2 rounded-[4px] border px-3 py-2 text-xs font-semibold transition-colors ${
+                  activeTheme === 'light'
+                    ? 'border-[#232323] bg-[#232323] text-[#f1eee7]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                <Sun className="h-3.5 w-3.5 text-[#ff9100]" />
+                <span>建筑暖纸浅色 (#F1EEE7)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdate({
+                    ...preferences,
+                    themeMode: 'dark',
+                    bgPreset: preferences.bgPreset === 'slate' ? 'midnight' : preferences.bgPreset,
+                  })
+                }
+                className={`flex items-center justify-center gap-2 rounded-[4px] border px-3 py-2 text-xs font-semibold transition-colors ${
+                  activeTheme === 'dark'
+                    ? 'border-[#ff9100] bg-[#141414] text-[#f1eee7]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
+                }`}
+              >
+                <Moon className="h-3.5 w-3.5 text-[#ff9100]" />
+                <span>碳黑工作台深色 (#232323)</span>
+              </button>
+            </div>
+          </div>
+
           {/* UI 大小调节 */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <div className="arch-surface-2 rounded-lg p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Monitor className="h-4 w-4 text-blue-600" />
-                <span className="text-sm font-bold text-slate-900">全局 UI 缩放比例</span>
+                <Monitor className="h-4 w-4 text-[#ff9100]" />
+                <span className="text-xs font-bold text-[var(--ink-primary)]">全局 UI 缩放比例</span>
               </div>
-              <span className="rounded-lg bg-blue-600 px-2.5 py-0.5 text-xs font-bold text-white">
+              <span className="rounded-[4px] bg-[#191919] px-2.5 py-0.5 font-mono text-xs font-bold text-[#ff9100]">
                 {scalePercent}%
               </span>
             </div>
 
-            <div className="mt-3 flex items-center gap-3">
+            <div className="mt-3 flex items-center gap-2.5">
               <button
                 type="button"
                 aria-label="缩小界面"
                 onClick={() =>
                   onUpdate({ ...preferences, uiScale: clampScale(preferences.uiScale - 0.05) })
                 }
-                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-100"
+                className="rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 text-[var(--ink-primary)] hover:border-[#ff9100]"
               >
                 <Minus className="h-3.5 w-3.5" />
               </button>
@@ -190,7 +260,7 @@ export function AppearanceModal({
                 onChange={(e) =>
                   onUpdate({ ...preferences, uiScale: clampScale(Number(e.target.value)) })
                 }
-                className="flex-1 accent-blue-600"
+                className="flex-1 accent-[#ff9100]"
               />
 
               <button
@@ -199,7 +269,7 @@ export function AppearanceModal({
                 onClick={() =>
                   onUpdate({ ...preferences, uiScale: clampScale(preferences.uiScale + 0.05) })
                 }
-                className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-700 hover:bg-slate-100"
+                className="rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] p-1.5 text-[var(--ink-primary)] hover:border-[#ff9100]"
               >
                 <Plus className="h-3.5 w-3.5" />
               </button>
@@ -207,20 +277,23 @@ export function AppearanceModal({
               <button
                 type="button"
                 onClick={() => onUpdate({ ...preferences, uiScale: 1 })}
-                className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                className="rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-xs font-medium text-[var(--ink-primary)] hover:border-[#ff9100]"
               >
                 100%
               </button>
             </div>
 
-            <p className="mt-2 text-xs text-slate-500">
-              快捷键提示：在页面任意位置按住 <kbd className="rounded border border-slate-300 bg-white px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700">Ctrl</kbd> + <span className="font-semibold text-slate-700">鼠标滚轮</span> 也可直接无损缩放 UI（范围 80% ~ 130%）。
+            <p className="mt-2.5 text-xs text-[var(--ink-secondary)]">
+              快捷键：按住 <span className="arch-kbd">Ctrl</span> +{' '}
+              <span className="font-semibold text-[var(--ink-primary)]">鼠标滚轮</span> 也可直接无损缩放 UI（80% ~ 130%）。
             </p>
           </div>
 
           {/* 预设背景 */}
           <div>
-            <p className="mb-2 text-xs font-bold text-slate-800">精选主题背景</p>
+            <p className="mb-2 font-mono text-[11px] font-semibold tracking-wider text-[var(--ink-primary)] uppercase">
+              SURFACE PRESETS // 精选建筑材质底色
+            </p>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
               {BACKGROUND_PRESETS.map((preset) => {
                 const active = preferences.bgPreset === preset.id;
@@ -228,20 +301,28 @@ export function AppearanceModal({
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => onUpdate({ ...preferences, bgPreset: preset.id })}
-                    className={`group overflow-hidden rounded-xl border text-left transition-all ${
+                    onClick={() =>
+                      onUpdate({
+                        ...preferences,
+                        bgPreset: preset.id,
+                        themeMode: preset.isDark ? 'dark' : 'light',
+                      })
+                    }
+                    className={`group overflow-hidden rounded-lg border text-left transition-colors ${
                       active
-                        ? 'border-blue-600 ring-2 ring-blue-500/30'
-                        : 'border-slate-200 hover:border-slate-300'
+                        ? 'border-[#ff9100] ring-1 ring-[#ff9100]'
+                        : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
                     }`}
                   >
                     <div
-                      className="h-12 w-full"
+                      className="h-11 w-full border-b border-[var(--border-subtle)]"
                       style={{ background: preset.previewStyle }}
                     />
-                    <div className="bg-white p-2">
-                      <p className="text-[11px] font-bold text-slate-800">{preset.name}</p>
-                      <p className="mt-0.5 text-[10px] text-slate-400 line-clamp-1">{preset.desc}</p>
+                    <div className="bg-[var(--bg-surface)] p-2">
+                      <p className="text-[11px] font-bold text-[var(--ink-primary)]">{preset.name}</p>
+                      <p className="mt-0.5 line-clamp-1 text-[10px] text-[var(--ink-muted)]">
+                        {preset.desc}
+                      </p>
                     </div>
                   </button>
                 );
@@ -250,17 +331,23 @@ export function AppearanceModal({
           </div>
 
           {/* 自定义图片背景 */}
-          <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+          <div className="space-y-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
             <div className="flex items-center justify-between">
-              <p className="text-xs font-bold text-slate-800">自定义背景图片（支持本地上传或图床链接）</p>
+              <p className="text-xs font-bold text-[var(--ink-primary)]">
+                自定义背景图片（支持本地上传或图床 URL）
+              </p>
               {preferences.customBgUrl && (
                 <button
                   type="button"
                   onClick={() => {
                     setUrlInput('');
-                    onUpdate({ ...preferences, bgPreset: 'slate', customBgUrl: '' });
+                    onUpdate({
+                      ...preferences,
+                      bgPreset: activeTheme === 'dark' ? 'midnight' : 'slate',
+                      customBgUrl: '',
+                    });
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 hover:underline"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-500 hover:underline"
                 >
                   <Trash2 className="h-3 w-3" />
                   <span>清除图片</span>
@@ -269,8 +356,8 @@ export function AppearanceModal({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100">
-                <ImagePlus className="h-3.5 w-3.5" />
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:border-[#ff9100]">
+                <ImagePlus className="h-3.5 w-3.5 text-[#ff9100]" />
                 <span>{uploading ? '正在压缩图片...' : '上传本地图片'}</span>
                 <input
                   type="file"
@@ -286,12 +373,12 @@ export function AppearanceModal({
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
                   placeholder="或粘贴图片 URL（https://...）"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[#ff9100] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleApplyUrl}
-                  className="shrink-0 rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="shrink-0 rounded-[4px] bg-[#191919] px-3 py-1.5 text-xs font-semibold text-[#f1eee7] hover:bg-[#ff9100] hover:text-[#191919]"
                 >
                   应用
                 </button>
@@ -301,9 +388,11 @@ export function AppearanceModal({
             {/* 遮罩透明度与背景模糊调节 */}
             <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
               <div>
-                <div className="mb-1 flex items-center justify-between text-[11px] text-slate-600">
+                <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--ink-secondary)]">
                   <span>内容保护遮罩透明度</span>
-                  <span className="font-semibold">{Math.round(preferences.bgOverlayOpacity * 100)}%</span>
+                  <span className="font-mono font-semibold text-[var(--ink-primary)]">
+                    {Math.round(preferences.bgOverlayOpacity * 100)}%
+                  </span>
                 </div>
                 <input
                   type="range"
@@ -314,14 +403,16 @@ export function AppearanceModal({
                   onChange={(e) =>
                     onUpdate({ ...preferences, bgOverlayOpacity: Number(e.target.value) })
                   }
-                  className="w-full accent-blue-600"
+                  className="w-full accent-[#ff9100]"
                 />
               </div>
 
               <div>
-                <div className="mb-1 flex items-center justify-between text-[11px] text-slate-600">
+                <div className="mb-1 flex items-center justify-between text-[11px] text-[var(--ink-secondary)]">
                   <span>背景高斯模糊度</span>
-                  <span className="font-semibold">{preferences.bgBlur} px</span>
+                  <span className="font-mono font-semibold text-[var(--ink-primary)]">
+                    {preferences.bgBlur} px
+                  </span>
                 </div>
                 <input
                   type="range"
@@ -332,21 +423,22 @@ export function AppearanceModal({
                   onChange={(e) =>
                     onUpdate({ ...preferences, bgBlur: Number(e.target.value) })
                   }
-                  className="w-full accent-blue-600"
+                  className="w-full accent-[#ff9100]"
                 />
               </div>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-t border-slate-100 px-6 py-4">
+        {/* Footer */}
+        <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-6 py-3.5">
           <button
             type="button"
             onClick={() => {
               setUrlInput('');
               onUpdate({ ...DEFAULT_UI_PREFERENCES });
             }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>恢复默认外观</span>
@@ -355,9 +447,9 @@ export function AppearanceModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700"
+            className="rounded-[4px] bg-[#ff9100] px-4 py-1.5 font-mono text-xs font-bold text-[#191919] transition-opacity hover:opacity-90"
           >
-            完成
+            DONE / 完成设置
           </button>
         </div>
       </div>

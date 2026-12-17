@@ -1,14 +1,56 @@
 @import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --bg-canvas: #f1eee7;
+  --bg-surface: #faf8f4;
+  --bg-surface-2: #e9e5dc;
+  --bg-ide: #191919;
+  --bg-ide-deep: #141414;
+  --ink-primary: #232323;
+  --ink-secondary: #5b5a56;
+  --ink-muted: #7c7a74;
+  --border-subtle: rgba(35, 35, 35, 0.14);
+  --border-strong: rgba(35, 35, 35, 0.28);
+  --accent: #ff9100;
+  --accent-soft: rgba(255, 145, 0, 0.14);
+  --dot-grid-dot: rgba(35, 35, 35, 0.18);
+  --dot-grid-bg: #f6f3ec;
+  --scroll-thumb: rgba(35, 35, 35, 0.24);
+  --scroll-thumb-hover: rgba(35, 35, 35, 0.42);
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #232323;
+  --bg-surface: #1c1c1c;
+  --bg-surface-2: #2b2b2b;
+  --bg-ide: #191919;
+  --bg-ide-deep: #121212;
+  --ink-primary: #f1eee7;
+  --ink-secondary: #cbcbcb;
+  --ink-muted: #8a8882;
+  --border-subtle: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --accent: #ff9100;
+  --accent-soft: rgba(255, 145, 0, 0.18);
+  --dot-grid-dot: rgba(241, 238, 231, 0.16);
+  --dot-grid-bg: #161616;
+  --scroll-thumb: rgba(241, 238, 231, 0.24);
+  --scroll-thumb-hover: rgba(241, 238, 231, 0.42);
+  color-scheme: dark;
+}
 
 @layer base {
   body {
     font-family: "Inter", "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, sans-serif;
-    color: #0f172a;
-    background-color: #f8fafc;
+    color: var(--ink-primary);
+    background-color: var(--bg-canvas);
+    transition: background-color 220ms ease, color 220ms ease;
   }
 
-  code, pre, textarea.font-mono {
-    font-family: "JetBrains Mono", "Cascadia Code", "Consolas", "Courier New", monospace;
+  code, pre, textarea.font-mono, .font-mono {
+    font-family: "Geist Mono", "JetBrains Mono", "Cascadia Code", "Consolas", "Courier New", monospace;
   }
 }
 
@@ -23,17 +65,168 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--scroll-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: var(--scroll-thumb-hover);
+}
+
+/* 建筑主面板与毛玻璃兼容 */
+.arch-panel {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--ink-primary);
+  box-shadow: none;
+}
+
+.arch-surface-2 {
+  background-color: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+}
+
+[data-has-wallpaper="true"] .arch-panel {
+  background-color: rgba(250, 248, 244, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[data-theme="dark"][data-has-wallpaper="true"] .arch-panel {
+  background-color: rgba(25, 25, 25, 0.84);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+[data-has-wallpaper="true"] .arch-surface-2 {
+  background-color: rgba(233, 229, 220, 0.78);
+}
+
+[data-theme="dark"][data-has-wallpaper="true"] .arch-surface-2 {
+  background-color: rgba(43, 43, 43, 0.78);
+}
+
+/* 半色调网点边框 (The Content Architecture SOTD 风格) */
+.arch-halftone-frame {
+  background-color: #191919;
+  background-image: radial-gradient(rgba(241, 238, 231, 0.22) 1px, transparent 1px);
+  background-size: 4px 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 /* 图谱背景点阵网格 */
+.arch-dot-grid,
 .bg-dot-grid {
-  background-color: #f8fafc;
-  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-color: var(--dot-grid-bg);
+  background-image: radial-gradient(var(--dot-grid-dot) 1px, transparent 1px);
   background-size: 20px 20px;
+}
+
+[data-has-wallpaper="true"] .arch-dot-grid {
+  background-color: rgba(246, 243, 236, 0.76);
+}
+
+[data-theme="dark"][data-has-wallpaper="true"] .arch-dot-grid {
+  background-color: rgba(20, 20, 20, 0.78);
+}
+
+/* 等宽快捷键帽 */
+.arch-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface-2);
+  padding: 1px 6px;
+  font-family: "Geist Mono", "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-primary);
+}
+
+.arch-kbd-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background-color: rgba(255, 255, 255, 0.08);
+  padding: 1px 6px;
+  font-family: "Geist Mono", "JetBrains Mono", "Cascadia Code", "Consolas", monospace;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #f1eee7;
+}
+
+/* 顶部状态跑马灯 */
+@keyframes arch-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.arch-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: arch-marquee 38s linear infinite;
+}
+
+.arch-marquee-wrap:hover .arch-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-marquee-track {
+    animation: none;
+  }
+}
+
+/* 票据切口卡片 & 虚线分割 */
+.arch-ticket-card {
+  position: relative;
+  background-color: #191919;
+  color: #f1eee7;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.arch-ticket-notch-top,
+.arch-ticket-notch-bottom {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background-color: var(--bg-canvas);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.arch-ticket-notch-top {
+  top: -12px;
+}
+
+.arch-ticket-notch-bottom {
+  bottom: -12px;
+}
+
+/* 视图切入微动效 */
+@keyframes arch-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.arch-fade-in {
+  animation: arch-fade-in 180ms ease-out both;
 }

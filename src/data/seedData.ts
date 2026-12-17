@@ -9,6 +9,7 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   uiScale: 1,
+  themeMode: 'light',
   bgPreset: 'slate',
   customBgUrl: '',
   bgOverlayOpacity: 0.72,

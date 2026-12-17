@@ -5,6 +5,7 @@ import {
   Check,
   Copy,
   Download,
+  FileCode2,
   FileText,
   ImagePlus,
   Loader2,
@@ -32,6 +33,14 @@ interface LabWorkbenchViewProps {
   onAddDebugEntry: (entry: DebugEntry) => void;
   onToast: (msg: string) => void;
 }
+
+const LANG_EXT: Record<string, string> = {
+  C: 'LAB_MAIN.C',
+  'C++': 'LAB_MAIN.CPP',
+  Python: 'LAB_MAIN.PY',
+  Java: 'LabMain.java',
+  TypeScript: 'lab_main.ts',
+};
 
 export function LabWorkbenchView({
   courses,
@@ -64,6 +73,11 @@ export function LabWorkbenchView({
   const [bugBeforeCode, setBugBeforeCode] = useState('');
 
   const selectedCourse = courses.find((c) => c.id === courseId) || courses[0];
+  const cleanCodeLen = code.replace(/\s+/g, '').length;
+  const gate1Ready = cleanCodeLen >= 20;
+  const gate2Ready = Boolean(screenshotDataUrl) || terminalOutput.trim().length >= 10;
+
+  const codeLineCount = Math.max(8, code.split('\n').length);
 
   const handleFillDemo = () => {
     setCourseId(DEMO_LAB_SAMPLE.courseId);
@@ -92,21 +106,17 @@ export function LabWorkbenchView({
   };
 
   const handleGenerate = async () => {
-    // 学术合规双闸门校验
-    const cleanCodeLen = code.replace(/\s+/g, '').length;
-    const hasOutputProof = Boolean(screenshotDataUrl) || terminalOutput.trim().length >= 10;
-
     if (!title.trim()) {
       setComplianceError('请先填写本次实验题目，以便围绕具体实验目标梳理原理。');
       return;
     }
-    if (cleanCodeLen < 20) {
+    if (!gate1Ready) {
       setComplianceError(
         '【学术合规拦截】拒绝空题代写！请先粘贴你本人编写的实操代码（至少 20 个有效字符）。',
       );
       return;
     }
-    if (!hasOutputProof) {
+    if (!gate2Ready) {
       setComplianceError(
         '【学术合规拦截】缺少实机运行凭证！请先上传终端运行截图，或粘贴不少于 10 字的真实运行输出日志。',
       );
@@ -197,7 +207,9 @@ export function LabWorkbenchView({
       beforeCode: bugBeforeCode,
       afterCode: activeReport.code.slice(0, 420),
       language: activeReport.language,
-      tags: Array.from(new Set([activeReport.language, ...(extraTags.length ? extraTags : ['实验工作台沉淀'])])),
+      tags: Array.from(
+        new Set([activeReport.language, ...(extraTags.length ? extraTags : ['实验工作台沉淀'])]),
+      ),
       createdAt: new Date().toLocaleString('zh-CN', { hour12: false }),
     };
     onAddDebugEntry(entry);
@@ -206,26 +218,51 @@ export function LabWorkbenchView({
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
-      {/* 学术诚信合规硬约束横幅 */}
-      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 to-blue-50 px-5 py-3.5 sm:flex-row sm:items-center">
+    <div className="arch-fade-in mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6">
+      {/* 顶部学术诚信双闸门横幅 */}
+      <div className="arch-panel flex flex-col justify-between gap-3 rounded-lg px-5 py-3.5 lg:flex-row lg:items-center">
         <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-teal-600 text-white">
+          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-[4px] bg-[#191919] text-[#ff9100]">
             <ShieldCheck className="h-4 w-4" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-slate-900">
-              学术合规双闸门机制 · 拒绝“一键代写”，只消灭机械排版内耗
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-600">
-              系统架构硬性要求先提交<strong>「本人实操代码」</strong>与<strong>「终端运行截图或运行日志」</strong>，方可解锁实验原理梳理与标准 Word/Markdown 草稿生成。
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[10px] font-bold tracking-wider text-[#ff9100]">
+                02 // COMPLIANCE GATES
+              </span>
+              <h2 className="text-sm font-bold text-[var(--ink-primary)]">
+                学术合规双闸门机制 · 不代写全文，只消灭机械排版内耗
+              </h2>
+            </div>
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 font-mono text-[10px]">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 ${
+                  gate1Ready
+                    ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--ink-muted)]'
+                }`}
+              >
+                <i className={`h-1.5 w-1.5 rounded-full ${gate1Ready ? 'bg-emerald-500' : 'bg-[#8a8882]'}`} />
+                GATE_01: CODE {cleanCodeLen}/20+ CHARS
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 ${
+                  gate2Ready
+                    ? 'border-emerald-500/40 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--ink-muted)]'
+                }`}
+              >
+                <i className={`h-1.5 w-1.5 rounded-full ${gate2Ready ? 'bg-emerald-500' : 'bg-[#8a8882]'}`} />
+                GATE_02: RUNTIME PROOF {gate2Ready ? 'VERIFIED' : 'PENDING'}
+              </span>
+            </div>
           </div>
         </div>
+
         <button
           type="button"
           onClick={handleFillDemo}
-          className="shrink-0 rounded-xl border border-blue-200 bg-white px-3.5 py-2 text-xs font-semibold text-blue-700 shadow-2xs hover:bg-blue-50"
+          className="shrink-0 rounded-[4px] border border-[#ff9100] bg-[#ff9100]/12 px-3.5 py-2 font-mono text-xs font-bold text-amber-800 transition-colors hover:bg-[#ff9100] hover:text-[#191919] dark:text-[#ff9100] dark:hover:text-[#191919]"
         >
           一键填入演示案例
         </button>
@@ -233,172 +270,206 @@ export function LabWorkbenchView({
 
       {/* 合规拦截错误提示 */}
       {complianceError && (
-        <div className="flex items-start gap-2.5 rounded-2xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-800 shadow-2xs">
-          <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+        <div className="flex items-start gap-2.5 rounded-lg border border-rose-500/45 bg-rose-500/12 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300">
+          <AlertOctagon className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
           <span>{complianceError}</span>
         </div>
       )}
 
-      {/* 双栏工作台 */}
+      {/* 双栏工作台：左侧深色 IDE + 右侧建筑编辑风报告审校 */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* 左侧：实操代码与运行凭证录入区 */}
-        <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 className="text-sm font-bold text-slate-900">1. 提交实操输入与运行凭证</h3>
-            <span className="text-[11px] text-slate-400">必填：代码 + 运行截图/日志</span>
-          </div>
+        {/* 左侧：仿 SOTD #the-repo 暗色 IDE 面板 */}
+        <div className="lg:col-span-6">
+          <div className="arch-halftone-frame overflow-hidden rounded-[10px] p-1">
+            <div className="overflow-hidden rounded-[6px] border border-white/12 bg-[#191919] text-[#f1eee7]">
+              {/* IDE 顶部标题栏 */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 bg-[#141414] px-3.5 py-2">
+                <div className="flex items-center gap-2">
+                  <FileCode2 className="h-3.5 w-3.5 text-[#ff9100]" />
+                  <span className="font-mono text-[11px] font-bold tracking-wider text-[#f1eee7]">
+                    {LANG_EXT[language] || 'LAB_MAIN.SRC'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="关联专业课程"
+                    value={courseId}
+                    onChange={(e) => setCourseId(e.target.value)}
+                    className="rounded-[4px] border border-white/15 bg-[#191919] px-2 py-1 font-mono text-[11px] text-[#cbcbcb] focus:border-[#ff9100] focus:outline-none"
+                  >
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.code} · {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    aria-label="编程语言"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    className="rounded-[4px] border border-white/15 bg-[#191919] px-2 py-1 font-mono text-[11px] text-[#ff9100] focus:border-[#ff9100] focus:outline-none"
+                  >
+                    {['C', 'C++', 'Python', 'Java', 'TypeScript'].map((lang) => (
+                      <option key={lang} value={lang}>
+                        {lang}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-semibold text-slate-700">关联专业课程</label>
-              <select
-                value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:border-blue-500 focus:outline-none"
-              >
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.code})
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">编程语言</label>
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium focus:border-blue-500 focus:outline-none"
-              >
-                {['C', 'C++', 'Python', 'Java', 'TypeScript'].map((lang) => (
-                  <option key={lang} value={lang}>
-                    {lang}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+              {/* 题目与目标元数据栏 */}
+              <div className="grid grid-cols-1 gap-2.5 border-b border-white/10 bg-[#191919] p-3.5 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] font-semibold tracking-wider text-[#8a8882] uppercase">
+                    EXPERIMENT_TITLE *
+                  </label>
+                  <input
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="例如：实验二 单链表原地反转与内存释放"
+                    className="w-full rounded-[4px] border border-white/15 bg-[#141414] px-2.5 py-1.5 text-xs text-[#f1eee7] placeholder:text-[#66635b] focus:border-[#ff9100] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-mono text-[10px] font-semibold tracking-wider text-[#8a8882] uppercase">
+                    OBJECTIVE（选填）
+                  </label>
+                  <input
+                    type="text"
+                    value={objective}
+                    onChange={(e) => setObjective(e.target.value)}
+                    placeholder="简述本次实验要验证的核心算法..."
+                    className="w-full rounded-[4px] border border-white/15 bg-[#141414] px-2.5 py-1.5 text-xs text-[#f1eee7] placeholder:text-[#66635b] focus:border-[#ff9100] focus:outline-none"
+                  />
+                </div>
+              </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">实验题目 *</label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="例如：实验二 单链表原地反转与内存释放"
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
-            />
-          </div>
+              {/* 带等宽行号的代码编辑器 */}
+              <div className="border-b border-white/10">
+                <div className="flex items-center justify-between border-b border-white/8 bg-[#191919] px-3.5 py-1.5 font-mono text-[10px]">
+                  <span className="text-[#8a8882]">SOURCE CODE // 本人实操代码 *</span>
+                  <span className={gate1Ready ? 'text-emerald-400' : 'text-[#ff9100]'}>
+                    CHARS: {cleanCodeLen} / 20+
+                  </span>
+                </div>
+                <div className="flex bg-[#141414]">
+                  <div
+                    aria-hidden="true"
+                    className="w-9 shrink-0 border-r border-white/8 bg-[#161616] py-3 text-right font-mono text-[11px] leading-[1.6] text-[#5b5a56] select-none pr-2"
+                  >
+                    {Array.from({ length: Math.min(codeLineCount, 12) }).map((_, i) => (
+                      <div key={i}>{String(i + 1).padStart(2, '0')}</div>
+                    ))}
+                  </div>
+                  <textarea
+                    rows={8}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="// 请粘贴你自己编写调试的实验源码..."
+                    className="w-full resize-y bg-[#141414] p-3 font-mono text-xs leading-[1.6] text-[#f1eee7] placeholder:text-[#5b5a56] focus:outline-none"
+                  />
+                </div>
+              </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">实验目的（选填）</label>
-            <input
-              type="text"
-              value={objective}
-              onChange={(e) => setObjective(e.target.value)}
-              placeholder="简述本次实验要验证的核心算法或系统机制..."
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
-            />
-          </div>
+              {/* 集成 Terminal 运行凭证区 */}
+              <div className="bg-[#161616] p-3.5">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#cbcbcb] uppercase">
+                    <Terminal className="h-3.5 w-3.5 text-[#ff9100]" />
+                    <span>TERMINAL // 运行结果凭证（截图或日志二选一）*</span>
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-white/15 bg-[#191919] px-2.5 py-1 text-[11px] font-medium text-[#f1eee7] hover:border-[#ff9100]">
+                      <ImagePlus className="h-3 w-3 text-[#ff9100]" />
+                      <span>{screenshotDataUrl ? '更换终端截图' : '上传截图'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleScreenshotUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    {screenshotDataUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setScreenshotDataUrl('')}
+                        className="inline-flex items-center gap-1 rounded-[4px] border border-rose-500/40 bg-rose-500/15 px-2 py-1 text-[11px] text-rose-300 hover:bg-rose-500/25"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>移除</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-          <div>
-            <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700">本人实操代码 *</label>
-              <span className="text-[11px] text-slate-400">
-                有效字符：{code.replace(/\s+/g, '').length} / 20+
-              </span>
-            </div>
-            <textarea
-              rows={8}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="请粘贴你自己编写调试的实验源码..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
-            />
-          </div>
+                {screenshotDataUrl && (
+                  <div className="mb-2.5 overflow-hidden rounded-[4px] border border-white/15 bg-[#0e0e0e]">
+                    <img
+                      src={screenshotDataUrl}
+                      alt="终端运行截图预览"
+                      className="max-h-36 w-full object-contain"
+                    />
+                  </div>
+                )}
 
-          {/* 运行结果验证区 */}
-          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                <Terminal className="h-3.5 w-3.5 text-teal-600" />
-                <span>运行结果验证（上传截图或粘贴日志二选一/全填）*</span>
-              </span>
-            </div>
+                <div className="rounded-[4px] border border-white/12 bg-[#121212] p-2.5">
+                  <div className="mb-1 font-mono text-[10px] text-[#ff9100]">
+                    ~/mindgraph-lab &gt; stdout / stderr
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={terminalOutput}
+                    onChange={(e) => setTerminalOutput(e.target.value)}
+                    placeholder="粘贴终端输出结果或编译报错日志（例如：gcc output / Python Traceback）..."
+                    className="w-full bg-transparent font-mono text-xs text-[#98c379] placeholder:text-[#5b5a56] focus:outline-none"
+                  />
+                </div>
+              </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                <ImagePlus className="h-3.5 w-3.5 text-blue-600" />
-                <span>{screenshotDataUrl ? '更换终端截图' : '上传运行截图'}</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleScreenshotUpload}
-                  className="hidden"
-                />
-              </label>
-
-              {screenshotDataUrl && (
+              {/* IDE 底部状态条 & 提交按钮 */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/12 bg-[#191919] px-3.5 py-2.5">
+                <span className="font-mono text-[10px] text-[#8a8882]">
+                  {aiConfig.enabled && aiConfig.apiKey ? `REMOTE: ${aiConfig.model}` : 'ENGINE: LOCAL STATIC ANALYZER'}
+                </span>
                 <button
                   type="button"
-                  onClick={() => setScreenshotDataUrl('')}
-                  className="inline-flex items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-700 hover:bg-rose-100"
+                  disabled={generating}
+                  onClick={handleGenerate}
+                  className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#ff9100] px-4 py-2 font-mono text-xs font-bold text-[#191919] transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
-                  <Trash2 className="h-3 w-3" />
-                  <span>移除截图</span>
+                  {generating ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5" />
+                  )}
+                  <span>{generating ? 'ANALYZING...' : '生成结构化报告草稿'}</span>
                 </button>
-              )}
-            </div>
-
-            {screenshotDataUrl && (
-              <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-900">
-                <img
-                  src={screenshotDataUrl}
-                  alt="终端运行截图预览"
-                  className="max-h-40 w-full object-contain"
-                />
               </div>
-            )}
-
-            <textarea
-              rows={3}
-              value={terminalOutput}
-              onChange={(e) => setTerminalOutput(e.target.value)}
-              placeholder="粘贴终端输出结果或编译报错日志（例如：gcc output / Python Traceback）..."
-              className="w-full rounded-xl border border-slate-200 bg-white p-2.5 font-mono text-xs text-slate-800 focus:border-blue-500 focus:outline-none"
-            />
+            </div>
           </div>
-
-          <button
-            type="button"
-            disabled={generating}
-            onClick={handleGenerate}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 disabled:opacity-60"
-          >
-            {generating ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            <span>{generating ? '正在结构化梳理中...' : '生成结构化实验报告草稿'}</span>
-          </button>
         </div>
 
-        {/* 右侧：结构化实验报告生成与编辑区 */}
-        <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-              <FileText className="h-4 w-4 text-blue-600" />
-              <span>2. 结构化报告草稿（支持直接修订与导出）</span>
+        {/* 右侧：Editorial Markdown 报告草稿审校区 */}
+        <div className="arch-panel flex flex-col rounded-lg p-5 lg:col-span-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+            <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink-primary)]">
+              <FileText className="h-4 w-4 text-[#ff9100]" />
+              <span>结构化报告审校（支持编辑与标准导出）</span>
             </h3>
             {activeReport && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={handleCopyMarkdown}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--ink-primary)] hover:border-[#ff9100]"
                 >
-                  {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                  {copied ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-500" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )}
                   <span>复制 MD</span>
                 </button>
                 <button
@@ -408,10 +479,10 @@ export function LabWorkbenchView({
                     downloadTextFile(`${activeReport.title}.md`, md);
                     onToast('已下载 Markdown 实验报告 (.md)');
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--ink-primary)] hover:border-[#ff9100]"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>导出 .md</span>
+                  <span>.MD</span>
                 </button>
                 <button
                   type="button"
@@ -419,56 +490,62 @@ export function LabWorkbenchView({
                     exportReportToWordDoc(activeReport, selectedCourse.name);
                     onToast('已生成标准 Word 排版报告 (.doc)');
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800"
+                  className="inline-flex items-center gap-1 rounded-[4px] bg-[#191919] px-2.5 py-1 font-mono text-[11px] font-bold text-[#f1eee7] hover:bg-[#ff9100] hover:text-[#191919] dark:border dark:border-white/20"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>导出 Word (.doc)</span>
+                  <span>WORD (.DOC)</span>
                 </button>
               </div>
             )}
           </div>
 
           {activeReport ? (
-            <div className="mt-4 flex-1 space-y-4">
+            <div className="mt-4 flex-1 space-y-3.5">
               <div>
-                <label className="mb-1 block text-xs font-bold text-blue-700">一、实验原理梳理</label>
+                <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--ink-primary)]">
+                  01 // 实验原理梳理
+                </label>
                 <textarea
-                  rows={4}
+                  rows={5}
                   value={activeReport.principleSection}
                   onChange={(e) =>
                     setActiveReport({ ...activeReport, principleSection: e.target.value })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs leading-relaxed text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-blue-700">二、核心代码逻辑拆解</label>
+                <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--ink-primary)]">
+                  02 // 核心代码逻辑拆解
+                </label>
                 <textarea
-                  rows={4}
+                  rows={5}
                   value={activeReport.codeWalkthrough}
                   onChange={(e) =>
                     setActiveReport({ ...activeReport, codeWalkthrough: e.target.value })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs leading-relaxed text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-blue-700">三、报错诊断与踩坑自查</label>
+                <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--ink-primary)]">
+                  03 // 报错诊断与踩坑自查
+                </label>
                 <textarea
-                  rows={4}
+                  rows={5}
                   value={activeReport.bugAnalysis}
                   onChange={(e) =>
                     setActiveReport({ ...activeReport, bugAnalysis: e.target.value })
                   }
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-xs leading-relaxed text-slate-800 focus:border-blue-500 focus:bg-white focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold text-blue-700">
-                  四、实验结论框架（请保留个人实测思考）
+                <label className="mb-1 block font-mono text-[11px] font-bold text-[#ff9100]">
+                  04 // 实验结论框架（保留学生个人实测思考留白）
                 </label>
                 <textarea
                   rows={3}
@@ -476,14 +553,14 @@ export function LabWorkbenchView({
                   onChange={(e) =>
                     setActiveReport({ ...activeReport, conclusion: e.target.value })
                   }
-                  className="w-full rounded-xl border border-amber-200 bg-amber-50/50 p-2.5 text-xs leading-relaxed text-slate-800 focus:border-amber-400 focus:bg-white focus:outline-none"
+                  className="w-full rounded-[4px] border border-dashed border-[#ff9100]/70 bg-[#ff9100]/8 p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={openSaveBugModal}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                className="flex w-full items-center justify-center gap-2 rounded-[4px] border border-rose-500/40 bg-rose-500/10 py-2.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-300"
               >
                 <Bug className="h-4 w-4" />
                 <span>将本次调试踩坑一键沉淀至「错题代码库」并绑定知识节点</span>
@@ -491,12 +568,14 @@ export function LabWorkbenchView({
             </div>
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center py-16 text-center">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
-                <FileText className="h-7 w-7" />
+              <div className="flex h-12 w-12 items-center justify-center rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[#ff9100]">
+                <FileText className="h-6 w-6" />
               </div>
-              <p className="mt-3 text-sm font-semibold text-slate-700">等待提交代码与运行凭证</p>
-              <p className="mt-1 max-w-xs text-xs text-slate-400">
-                请在左侧填写实验代码与终端输出（或点击右上角“一键填入演示案例”），生成后支持在线微调并一键导出 Word/Markdown。
+              <p className="mt-3 font-mono text-xs font-bold tracking-wider text-[var(--ink-primary)] uppercase">
+                AWAITING CODE &amp; RUNTIME PROOF
+              </p>
+              <p className="mt-1.5 max-w-xs text-xs text-[var(--ink-muted)]">
+                请在左侧 IDE 填写实操代码与运行输出（或点击上方「一键填入演示案例」），生成后可在此修订并一键导出 Word/Markdown。
               </p>
             </div>
           )}
@@ -505,17 +584,24 @@ export function LabWorkbenchView({
 
       {/* 沉淀至错题库弹窗 */}
       {showSaveBugModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowSaveBugModal(false);
+          }}
+        >
+          <div className="arch-panel w-full max-w-lg overflow-hidden rounded-lg">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
               <div className="flex items-center gap-2">
-                <Bug className="h-5 w-5 text-rose-600" />
-                <h2 className="text-base font-bold text-slate-900">沉淀调试记录至错题代码库</h2>
+                <Bug className="h-5 w-5 text-rose-500" />
+                <h2 className="text-sm font-bold text-[var(--ink-primary)]">
+                  沉淀调试记录至错题代码库
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowSaveBugModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded-[4px] p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-surface-2)]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -523,13 +609,13 @@ export function LabWorkbenchView({
 
             <div className="space-y-3 px-6 py-5">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                   绑定《{selectedCourse.name}》知识图谱节点
                 </label>
                 <select
                   value={bugNodeId}
                   onChange={(e) => setBugNodeId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs font-medium text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 >
                   {selectedCourse.nodes.map((n) => (
                     <option key={n.id} value={n.id}>
@@ -540,47 +626,58 @@ export function LabWorkbenchView({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">错题摘要标题</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                  错题摘要标题
+                </label>
                 <input
                   type="text"
                   value={bugTitle}
                   onChange={(e) => setBugTitle(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">核心报错信息</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                  核心报错信息
+                </label>
                 <input
                   type="text"
                   value={bugErrorMsg}
                   onChange={(e) => setBugErrorMsg(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs text-rose-700 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 font-mono text-xs text-rose-600 focus:border-[#ff9100] focus:outline-none dark:text-rose-400"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">根因复盘</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                  根因复盘
+                </label>
                 <textarea
                   rows={2}
                   value={bugRootCause}
                   onChange={(e) => setBugRootCause(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 p-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">标签（逗号/空格分隔，支持推荐点选）</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                  标签（逗号/空格分隔，支持推荐点选）
+                </label>
                 <input
                   type="text"
                   value={bugTagsInput}
                   onChange={(e) => setBugTagsInput(e.target.value)}
                   placeholder="例如：野指针, 边界条件"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {RECOMMENDED_DEBUG_TAGS.map((tag) => {
-                    const arr = bugTagsInput.split(/[,，、\s]+/).map((t) => t.trim()).filter(Boolean);
+                    const arr = bugTagsInput
+                      .split(/[,，、\s]+/)
+                      .map((t) => t.trim())
+                      .filter(Boolean);
                     const active = arr.includes(tag);
                     return (
                       <button
@@ -590,10 +687,10 @@ export function LabWorkbenchView({
                           const next = active ? arr.filter((t) => t !== tag) : [...arr, tag];
                           setBugTagsInput(next.join(', '));
                         }}
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                        className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] font-medium ${
                           active
-                            ? 'border-blue-600 bg-blue-600 text-white'
-                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                            ? 'border-[#ff9100] bg-[#ff9100] text-[#191919]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         + {tag}
@@ -604,28 +701,30 @@ export function LabWorkbenchView({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">修复前有问题的代码片段</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                  修复前有问题的代码片段
+                </label>
                 <textarea
                   rows={3}
                   value={bugBeforeCode}
                   onChange={(e) => setBugBeforeCode(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-rose-50/40 p-2.5 font-mono text-xs focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-rose-500/35 bg-[#141414] p-2.5 font-mono text-xs text-[#f1eee7] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-[var(--border-subtle)] px-6 py-3.5">
               <button
                 type="button"
                 onClick={() => setShowSaveBugModal(false)}
-                className="rounded-xl px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                className="rounded-[4px] px-4 py-2 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-surface-2)]"
               >
                 取消
               </button>
               <button
                 type="button"
                 onClick={handleConfirmSaveBug}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+                className="rounded-[4px] bg-rose-600 px-4 py-2 font-mono text-xs font-bold text-white hover:bg-rose-700"
               >
                 确认绑定并入库
               </button>

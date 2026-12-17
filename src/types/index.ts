@@ -6,6 +6,7 @@ export type BackgroundPreset = 'slate' | 'aurora' | 'mint' | 'paper' | 'midnight
 
 export interface UiPreferences {
   uiScale: number;
+  themeMode?: 'light' | 'dark';
   bgPreset: BackgroundPreset;
   customBgUrl: string;
   bgOverlayOpacity: number;

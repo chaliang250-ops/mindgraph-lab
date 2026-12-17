@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Monitor } from 'lucide-react';
 import { AiSettingsModal } from './components/AiSettingsModal';
 import { AppearanceModal, BACKGROUND_PRESETS } from './components/AppearanceModal';
+import { CommandPalette } from './components/CommandPalette';
 import { DebugVaultView } from './components/DebugVaultView';
 import { KnowledgeGraphView } from './components/KnowledgeGraphView';
 import { LabWorkbenchView } from './components/LabWorkbenchView';
 import { Navbar } from './components/Navbar';
 import { ProjectOverviewView } from './components/ProjectOverviewView';
 import { importBackupJson, loadState, resetToSeed, saveState } from './services/storage';
+import { calcRetention } from './utils/ebbinghaus';
 import type {
   AiConfig,
   AppState,
@@ -26,14 +28,29 @@ export function App() {
     () => loadState().courses[0]?.nodes[0]?.id ?? null,
   );
   const [vaultNodeFilter, setVaultNodeFilter] = useState<string | null>(null);
+  const [vaultTagFilter, setVaultTagFilter] = useState<string | null>(null);
   const [showAiModal, setShowAiModal] = useState(false);
   const [showAppearanceModal, setShowAppearanceModal] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [scaleBadge, setScaleBadge] = useState<number | null>(null);
+
+  const prefs = state.uiPreferences;
+  const activePreset = BACKGROUND_PRESETS.find((p) => p.id === prefs.bgPreset);
+  const themeMode: 'light' | 'dark' =
+    prefs.themeMode ?? (activePreset?.isDark ? 'dark' : 'light');
+  const isDark = themeMode === 'dark';
+  const isCustomImage = prefs.bgPreset === 'custom' && Boolean(prefs.customBgUrl.trim());
 
   useEffect(() => {
     saveState(state);
   }, [state]);
+
+  // 同步建筑明暗主题与自定义壁纸标识到 html 根元素
+  useEffect(() => {
+    document.documentElement.dataset.theme = themeMode;
+    document.documentElement.dataset.hasWallpaper = isCustomImage ? 'true' : 'false';
+  }, [themeMode, isCustomImage]);
 
   // 同步全局 UI 缩放比例到 html 根字体大小
   useEffect(() => {
@@ -77,11 +94,54 @@ export function App() {
     };
   }, []);
 
+  // 全局 Ctrl + K / Cmd + K 命令面板快捷键监听
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowCommandPalette((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  const { totalNodeCount, dueReviewCount } = useMemo(() => {
+    let total = 0;
+    let due = 0;
+    for (const c of state.courses) {
+      for (const n of c.nodes) {
+        total += 1;
+        if (calcRetention(n).retention < 70) due += 1;
+      }
+    }
+    return { totalNodeCount: total, dueReviewCount: due };
+  }, [state.courses]);
+
   const showToast = (msg: string) => {
     setToast(msg);
     window.setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
     }, 3200);
+  };
+
+  const handleToggleTheme = () => {
+    const nextMode: 'light' | 'dark' = isDark ? 'light' : 'dark';
+    setState((prev) => {
+      const currPreset = prev.uiPreferences.bgPreset;
+      let nextPreset = currPreset;
+      if (nextMode === 'dark' && currPreset === 'slate') nextPreset = 'midnight';
+      if (nextMode === 'light' && currPreset === 'midnight') nextPreset = 'slate';
+      return {
+        ...prev,
+        uiPreferences: {
+          ...prev.uiPreferences,
+          themeMode: nextMode,
+          bgPreset: nextPreset,
+        },
+      };
+    });
+    showToast(nextMode === 'dark' ? '已切换至碳黑极客工作台 (#232323)' : '已切换至建筑暖纸浅色 (#F1EEE7)');
   };
 
   const handleSelectCourse = (courseId: string) => {
@@ -190,6 +250,7 @@ export function App() {
     setState(fresh);
     setSelectedNodeId(fresh.courses[0]?.nodes[0]?.id ?? null);
     setVaultNodeFilter(null);
+    setVaultTagFilter(null);
     showToast('已重置为初始计科核心课程与演示数据');
   };
 
@@ -204,10 +265,11 @@ export function App() {
     }
   };
 
-  // 计算当前背景样式
-  const prefs = state.uiPreferences;
-  const activePreset = BACKGROUND_PRESETS.find((p) => p.id === prefs.bgPreset);
-  const isCustomImage = prefs.bgPreset === 'custom' && Boolean(prefs.customBgUrl.trim());
+  // 计算底层背景样式（确保明暗主题与预设/壁纸完美协同）
+  const fallbackBg = isDark ? '#232323' : '#f1eee7';
+  const presetBg =
+    activePreset && Boolean(activePreset.isDark) === isDark ? activePreset.previewStyle : fallbackBg;
+
   const bgStyle: React.CSSProperties = isCustomImage
     ? {
         backgroundImage: `url("${prefs.customBgUrl}")`,
@@ -217,21 +279,21 @@ export function App() {
         transform: prefs.bgBlur > 0 ? 'scale(1.04)' : undefined,
       }
     : {
-        background: activePreset?.previewStyle || '#f8fafc',
+        background: presetBg,
       };
 
   return (
-    <div className="relative min-h-screen text-slate-900">
+    <div className="relative min-h-screen text-[var(--ink-primary)]">
       {/* 固定底层自定义背景与可读性保护遮罩 */}
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden">
         <div className="absolute inset-0 transition-all duration-300" style={bgStyle} />
-        {(isCustomImage || activePreset?.isDark) && (
+        {(isCustomImage || isDark) && (
           <div
             className="absolute inset-0 transition-opacity duration-300"
             style={{
-              backgroundColor: activePreset?.isDark
-                ? `rgba(15, 23, 42, ${Math.min(0.45, prefs.bgOverlayOpacity * 0.5)})`
-                : `rgba(248, 250, 252, ${prefs.bgOverlayOpacity})`,
+              backgroundColor: isDark
+                ? `rgba(25, 25, 25, ${isCustomImage ? Math.max(0.55, prefs.bgOverlayOpacity * 0.85) : 0.28})`
+                : `rgba(241, 238, 231, ${prefs.bgOverlayOpacity})`,
             }}
           />
         )}
@@ -241,11 +303,20 @@ export function App() {
         <Navbar
           activeTab={activeTab}
           onTabChange={(tab) => {
-            if (tab !== 'vault') setVaultNodeFilter(null);
+            if (tab !== 'vault') {
+              setVaultNodeFilter(null);
+              setVaultTagFilter(null);
+            }
             setActiveTab(tab);
           }}
           aiConfig={state.aiConfig}
           uiScale={prefs.uiScale}
+          themeMode={themeMode}
+          dueReviewCount={dueReviewCount}
+          totalNodeCount={totalNodeCount}
+          courseCount={state.courses.length}
+          onToggleTheme={handleToggleTheme}
+          onOpenCommandPalette={() => setShowCommandPalette(true)}
           onOpenAiModal={() => setShowAiModal(true)}
           onOpenAppearanceModal={() => setShowAppearanceModal(true)}
         />
@@ -258,6 +329,7 @@ export function App() {
               selectedNodeId={selectedNodeId}
               debugEntries={state.debugEntries}
               aiConfig={state.aiConfig}
+              isDark={isDark}
               onSelectCourse={handleSelectCourse}
               onSelectNode={setSelectedNodeId}
               onUpdateNodeMastery={handleUpdateNodeMastery}
@@ -266,6 +338,7 @@ export function App() {
               onJumpToVaultWithNode={(cid, nid) => {
                 setState((prev) => ({ ...prev, activeCourseId: cid }));
                 setVaultNodeFilter(nid);
+                setVaultTagFilter(null);
                 setActiveTab('vault');
               }}
               onJumpToLab={(cid) => {
@@ -293,7 +366,9 @@ export function App() {
               debugEntries={state.debugEntries}
               filterCourseId={vaultNodeFilter ? state.activeCourseId : 'all'}
               filterNodeId={vaultNodeFilter}
+              filterTag={vaultTagFilter}
               onClearNodeFilter={() => setVaultNodeFilter(null)}
+              onClearTagFilter={() => setVaultTagFilter(null)}
               onLocateInGraph={(cid, nid) => {
                 setState((prev) => ({ ...prev, activeCourseId: cid }));
                 setSelectedNodeId(nid);
@@ -310,6 +385,7 @@ export function App() {
           {activeTab === 'overview' && (
             <ProjectOverviewView
               state={state}
+              isDark={isDark}
               onResetSeed={handleResetSeed}
               onImportJson={handleImportJson}
               onOpenAiModal={() => setShowAiModal(true)}
@@ -324,6 +400,44 @@ export function App() {
           )}
         </main>
       </div>
+
+      <CommandPalette
+        isOpen={showCommandPalette}
+        onClose={() => setShowCommandPalette(false)}
+        courses={state.courses}
+        debugEntries={state.debugEntries}
+        themeMode={themeMode}
+        onNavigateTab={(tab) => {
+          if (tab !== 'vault') {
+            setVaultNodeFilter(null);
+            setVaultTagFilter(null);
+          }
+          setActiveTab(tab);
+        }}
+        onLocateNode={(cid, nid) => {
+          setState((prev) => ({ ...prev, activeCourseId: cid }));
+          setSelectedNodeId(nid);
+          setActiveTab('graph');
+          showToast('已跳转并定位该知识节点');
+        }}
+        onLocateVaultTag={(tag) => {
+          setVaultNodeFilter(null);
+          setVaultTagFilter(tag);
+          setActiveTab('vault');
+          showToast(`已筛选标签 #${tag}`);
+        }}
+        onReviewNode={handleReviewNode}
+        onToggleTheme={handleToggleTheme}
+        onOpenAppearance={() => setShowAppearanceModal(true)}
+        onOpenAi={() => setShowAiModal(true)}
+        onResetScale={() => {
+          setState((prev) => ({
+            ...prev,
+            uiPreferences: { ...prev.uiPreferences, uiScale: 1 },
+          }));
+          showToast('全局 UI 缩放已重置为 100%');
+        }}
+      />
 
       <AiSettingsModal
         isOpen={showAiModal}
@@ -340,16 +454,20 @@ export function App() {
       />
 
       {scaleBadge !== null && (
-        <div className="fixed top-20 right-5 z-50 flex items-center gap-2 rounded-xl bg-slate-900/90 px-3.5 py-2 text-xs font-semibold text-white shadow-lg backdrop-blur-xs">
-          <Monitor className="h-3.5 w-3.5 text-blue-400" />
-          <span>UI 缩放：{scaleBadge}%</span>
+        <div className="arch-halftone-frame fixed top-24 right-5 z-50 rounded-[8px] p-1">
+          <div className="flex items-center gap-2 rounded-[4px] bg-[#191919] px-3 py-1.5 font-mono text-xs font-semibold text-[#f1eee7]">
+            <Monitor className="h-3.5 w-3.5 text-[#ff9100]" />
+            <span>UI SCALE: {scaleBadge}%</span>
+          </div>
         </div>
       )}
 
       {toast && (
-        <div className="fixed right-5 bottom-5 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg">
-          <CheckCircle2 className="h-4 w-4 text-teal-400" />
-          <span>{toast}</span>
+        <div className="arch-halftone-frame fixed right-5 bottom-5 z-50 rounded-[8px] p-1">
+          <div className="flex items-center gap-2 rounded-[4px] bg-[#191919] px-3.5 py-2 text-xs font-medium text-[#f1eee7]">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#ff9100]" />
+            <span>{toast}</span>
+          </div>
         </div>
       )}
     </div>

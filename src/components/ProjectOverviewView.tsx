@@ -22,6 +22,7 @@ import { buildEbbinghausCurves, calcRetention, type RetentionInfo } from '../uti
 
 interface ProjectOverviewViewProps {
   state: AppState;
+  isDark: boolean;
   onResetSeed: () => void;
   onImportJson: (jsonText: string) => void;
   onOpenAiModal: () => void;
@@ -38,6 +39,7 @@ interface NodeWithRetention {
 
 export function ProjectOverviewView({
   state,
+  isDark,
   onResetSeed,
   onImportJson,
   onOpenAiModal,
@@ -90,11 +92,14 @@ export function ProjectOverviewView({
       .sort((a, b) => b[1] - a[1])
       .slice(0, 8);
 
+    const dueCount = sortedReviewQueue.filter((i) => i.info.retention < 70).length;
+
     return {
       totalNodes,
       masteredCount,
       reviewCount,
       weakCount,
+      dueCount,
       masteryRate: totalNodes > 0 ? Math.round((masteredCount / totalNodes) * 100) : 0,
       avgRetention,
       allNodes,
@@ -126,11 +131,24 @@ export function ProjectOverviewView({
   const yOf = (ret: number) => PAD_T + ((100 - Math.min(100, Math.max(0, ret))) / 100) * plotH;
 
   const naturalPath = curveData
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${xOf(p.day).toFixed(1)} ${yOf(p.naturalRetention).toFixed(1)}`)
+    .map(
+      (p, idx) =>
+        `${idx === 0 ? 'M' : 'L'} ${xOf(p.day).toFixed(1)} ${yOf(p.naturalRetention).toFixed(1)}`,
+    )
     .join(' ');
   const spacedPath = curveData
-    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${xOf(p.day).toFixed(1)} ${yOf(p.spacedRetention).toFixed(1)}`)
+    .map(
+      (p, idx) =>
+        `${idx === 0 ? 'M' : 'L'} ${xOf(p.day).toFixed(1)} ${yOf(p.spacedRetention).toFixed(1)}`,
+    )
     .join(' ');
+
+  const svgGridStroke = isDark ? 'rgba(255,255,255,0.1)' : 'rgba(35,35,35,0.12)';
+  const svgVGridStroke = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(35,35,35,0.06)';
+  const svgLabelMuted = isDark ? '#8a8882' : '#7c7a74';
+  const svgDotStroke = isDark ? '#191919' : '#faf8f4';
+  const svgDonutTrack = isDark ? '#2b2b2b' : '#e2ddd1';
+  const svgDonutText = isDark ? '#f1eee7' : '#232323';
 
   const handleExportBackup = () => {
     const json = exportBackupJson(state);
@@ -150,275 +168,185 @@ export function ProjectOverviewView({
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
-      {/* 顶部 Banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 p-6 text-white shadow-md">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-teal-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>全局知识图谱统计 · 艾宾浩斯遗忘曲线闭环</span>
+    <div className="arch-fade-in mx-auto max-w-7xl space-y-5 px-3 py-4 sm:px-6">
+      {/* 顶部标志性票据切口 Hero 卡 (Content Architecture SOTD Ticket Blueprint) */}
+      <div className="arch-ticket-card rounded-lg">
+        {/* 桌面端中间虚线接缝半圆切口 */}
+        <span className="arch-ticket-notch-top hidden lg:block lg:left-[58.3333%] lg:-translate-x-1/2" />
+        <span className="arch-ticket-notch-bottom hidden lg:block lg:left-[58.3333%] lg:-translate-x-1/2" />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          {/* 左半区：大字号核心指标 */}
+          <div className="flex flex-col justify-between p-6 lg:col-span-7 lg:border-r lg:border-dashed lg:border-white/20">
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-[4px] border border-white/15 bg-white/6 px-2.5 py-1 font-mono text-[10px] font-semibold tracking-widest text-[#ff9100] uppercase">
+                <Sparkles className="h-3 w-3" />
+                <span>04 // SYSTEM OVERVIEW &amp; EBBINGHAUS</span>
+              </div>
+              <h1 className="mt-3 text-xl font-bold tracking-tight text-[#f1eee7] sm:text-2xl">
+                CL-智图笔记 MindGraph Lab · 学情与记忆巩固看板
+              </h1>
+              <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-[#cbcbcb]">
+                实时量化各专业课知识图谱掌握比例与 7 阶艾宾浩斯遗忘衰减状态，精准定位低于 70% 预警阈值的薄弱节点并驱动复盘闭环。
+              </p>
             </div>
-            <h1 className="mt-2.5 text-xl font-bold sm:text-2xl">
-              CL-智图笔记 MindGraph Lab —— 学习总览与记忆曲线看板
-            </h1>
-            <p className="mt-1.5 max-w-3xl text-sm text-slate-300">
-              实时追踪各专业课图谱掌握比例、高频错题标签分布及每个知识点的记忆保留率，按遗忘临界点精准提醒打卡复习。
-            </p>
+
+            <div className="mt-5 flex flex-wrap items-end gap-8 border-t border-white/10 pt-4">
+              <div>
+                <p className="font-mono text-[10px] tracking-widest text-[#8a8882] uppercase">
+                  AVG MEMORY RETENTION
+                </p>
+                <p className="mt-0.5 font-mono text-4xl font-semibold tracking-tight text-[#f1eee7] tabular-nums sm:text-5xl">
+                  {stats.avgRetention}
+                  <span className="ml-0.5 text-xl text-[#ff9100]">%</span>
+                </p>
+              </div>
+              <div>
+                <p className="font-mono text-[10px] tracking-widest text-[#8a8882] uppercase">
+                  MASTERY COVERAGE
+                </p>
+                <p className="mt-0.5 font-mono text-4xl font-semibold tracking-tight text-[#f1eee7] tabular-nums sm:text-5xl">
+                  {stats.masteryRate}
+                  <span className="ml-0.5 text-xl text-emerald-400">%</span>
+                </p>
+              </div>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={onOpenAiModal}
-            className="shrink-0 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-blue-500"
-          >
-            配置自定义 AI 模型 (BYOK)
-          </button>
+
+          {/* 右半区：编号状态清单 + 票据切口双瓣按钮 */}
+          <div className="flex flex-col justify-between border-t border-dashed border-white/20 p-6 lg:col-span-5 lg:border-t-0">
+            <div className="divide-y divide-white/10 font-mono text-xs">
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#8a8882]">01 // ACTIVE COURSES</span>
+                <span className="font-bold text-[#f1eee7]">{state.courses.length} 门专业课</span>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#8a8882]">02 // MASTERED NODES</span>
+                <span className="font-bold text-emerald-400">
+                  {stats.masteredCount} / {stats.totalNodes} 节点
+                </span>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#8a8882]">03 // DUE FOR REVIEW (&lt;70%)</span>
+                <span className="font-bold text-[#ff9100]">{stats.dueCount} 项待巩固</span>
+              </div>
+              <div className="flex items-center justify-between py-2">
+                <span className="text-[#8a8882]">04 // DEBUG VAULT / REPORTS</span>
+                <span className="font-bold text-[#f1eee7]">
+                  {state.debugEntries.length} 条 / {state.reportHistory.length} 份
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-5 flex items-center justify-between gap-3">
+              <span className="font-mono text-[10px] text-[#8a8882]">
+                {state.aiConfig.enabled && state.aiConfig.apiKey
+                  ? `ACTIVE: ${state.aiConfig.model}`
+                  : 'ENGINE: LOCAL STATIC'}
+              </span>
+
+              {/* 仿 SOTD 双瓣票据切口 CTA 按钮 */}
+              <button
+                type="button"
+                onClick={onOpenAiModal}
+                className="group relative inline-flex items-stretch overflow-hidden rounded-[4px] bg-[#f1eee7] font-mono text-xs font-bold text-[#191919] transition-colors hover:bg-[#ff9100]"
+              >
+                <span className="border-r border-dashed border-[#191919]/30 px-3 py-2">
+                  配置 AI
+                </span>
+                <span className="flex items-center gap-1.5 px-3 py-2">
+                  <span>BYOK</span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#ff9100] group-hover:bg-[#191919]" />
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* 顶部 4 项统计卡片 */}
+      {/* Row 1: 4 列 Bento KPI 条 */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xs backdrop-blur-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">已构建专业课程</span>
-            <BookOpen className="h-4 w-4 text-blue-600" />
+        <div className="arch-panel rounded-lg p-4">
+          <div className="flex items-center justify-between text-[var(--ink-muted)]">
+            <span className="font-mono text-[10px] font-semibold tracking-wider uppercase">
+              01 // 专业课程图谱
+            </span>
+            <BookOpen className="h-4 w-4 text-[#ff9100]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{state.courses.length} 门</p>
-          <p className="mt-1 text-xs text-slate-500">含预置核心课 + 笔记生图</p>
+          <p className="mt-2 font-mono text-2xl font-bold text-[var(--ink-primary)] tabular-nums">
+            {state.courses.length} <span className="text-xs font-normal text-[var(--ink-muted)]">门</span>
+          </p>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">含预置核心课 + 笔记生图</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xs backdrop-blur-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">知识节点掌握度</span>
-            <Layers className="h-4 w-4 text-teal-600" />
+        <div className="arch-panel rounded-lg p-4">
+          <div className="flex items-center justify-between text-[var(--ink-muted)]">
+            <span className="font-mono text-[10px] font-semibold tracking-wider uppercase">
+              02 // 知识节点总览
+            </span>
+            <Layers className="h-4 w-4 text-emerald-500" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{stats.totalNodes} 个</p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-2 font-mono text-2xl font-bold text-[var(--ink-primary)] tabular-nums">
+            {stats.totalNodes} <span className="text-xs font-normal text-[var(--ink-muted)]">个</span>
+          </p>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">
             已掌握 {stats.masteredCount} ({stats.masteryRate}%) · 薄弱 {stats.weakCount}
           </p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xs backdrop-blur-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">平均记忆保留率</span>
-            <BrainCircuit className="h-4 w-4 text-indigo-600" />
+        <div className="arch-panel rounded-lg p-4">
+          <div className="flex items-center justify-between text-[var(--ink-muted)]">
+            <span className="font-mono text-[10px] font-semibold tracking-wider uppercase">
+              03 // 遗忘预警节点
+            </span>
+            <BrainCircuit className="h-4 w-4 text-[#ff9100]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">{stats.avgRetention}%</p>
-          <p className="mt-1 text-xs text-slate-500">
-            {stats.sortedReviewQueue.filter((i) => i.info.retention < 70).length} 个知识点低于 70% 预警线
+          <p className="mt-2 font-mono text-2xl font-bold text-[#ff9100] tabular-nums">
+            {stats.dueCount} <span className="text-xs font-normal text-[var(--ink-muted)]">项</span>
           </p>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">低于 70% 建议复习临界线</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xs backdrop-blur-xs">
-          <div className="flex items-center justify-between text-slate-500">
-            <span className="text-xs font-medium">错题库 / 实验报告</span>
-            <Bug className="h-4 w-4 text-amber-600" />
+        <div className="arch-panel rounded-lg p-4">
+          <div className="flex items-center justify-between text-[var(--ink-muted)]">
+            <span className="font-mono text-[10px] font-semibold tracking-wider uppercase">
+              04 // 错题 / 实验报告
+            </span>
+            <Bug className="h-4 w-4 text-rose-500" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-slate-900">
+          <p className="mt-2 font-mono text-2xl font-bold text-[var(--ink-primary)] tabular-nums">
             {state.debugEntries.length} / {state.reportHistory.length}
           </p>
-          <p className="mt-1 text-xs text-slate-500">每条错题均挂载至知识节点</p>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">每条错题均绑定知识节点</p>
         </div>
       </div>
 
-      {/* 全站图表总览区：左环形图 + 中课程掌握堆叠条 + 右错题标签频次 */}
+      {/* Row 2: 7 + 5 非对称 Bento — 艾宾浩斯遗忘曲线 & 今日优先复习队列 */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* 1. 全站掌握度环形图 */}
-        <div className="rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xs backdrop-blur-xs lg:col-span-4">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-            <Activity className="h-4 w-4 text-blue-600" />
-            <span>全站知识图谱掌握分布</span>
-          </h2>
-          <div className="mt-4 flex items-center gap-5">
-            <svg width="128" height="128" viewBox="0 0 128 128" className="shrink-0">
-              <circle cx="64" cy="64" r={R} fill="none" stroke="#e2e8f0" strokeWidth="14" />
-              {/* 已掌握 */}
-              <circle
-                cx="64"
-                cy="64"
-                r={R}
-                fill="none"
-                stroke="#10b981"
-                strokeWidth="14"
-                strokeDasharray={`${segMastered} ${C}`}
-                strokeDashoffset={0}
-                transform="rotate(-90 64 64)"
-              />
-              {/* 待复习 */}
-              <circle
-                cx="64"
-                cy="64"
-                r={R}
-                fill="none"
-                stroke="#f59e0b"
-                strokeWidth="14"
-                strokeDasharray={`${segReview} ${C}`}
-                strokeDashoffset={-segMastered}
-                transform="rotate(-90 64 64)"
-              />
-              {/* 薄弱点 */}
-              <circle
-                cx="64"
-                cy="64"
-                r={R}
-                fill="none"
-                stroke="#f43f5e"
-                strokeWidth="14"
-                strokeDasharray={`${segWeak} ${C}`}
-                strokeDashoffset={-(segMastered + segReview)}
-                transform="rotate(-90 64 64)"
-              />
-              <text x="64" y="60" textAnchor="middle" fontSize="18" fontWeight="700" fill="#0f172a">
-                {stats.masteryRate}%
-              </text>
-              <text x="64" y="77" textAnchor="middle" fontSize="10" fill="#64748b">
-                掌握比例
-              </text>
-            </svg>
-
-            <div className="flex-1 space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-700">
-                  <i className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> 已掌握
-                </span>
-                <span className="font-bold text-slate-900">{stats.masteredCount} 个</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-700">
-                  <i className="h-2.5 w-2.5 rounded-full bg-amber-500" /> 待复习
-                </span>
-                <span className="font-bold text-slate-900">{stats.reviewCount} 个</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-slate-700">
-                  <i className="h-2.5 w-2.5 rounded-full bg-rose-500" /> 薄弱点
-                </span>
-                <span className="font-bold text-slate-900">{stats.weakCount} 个</span>
-              </div>
-            </div>
-          </div>
-
-          {/* 薄弱点快捷跳转胶囊 */}
-          {stats.weakNodes.length > 0 && (
-            <div className="mt-4 border-t border-slate-100 pt-3">
-              <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-700">
-                <AlertTriangle className="h-3 w-3" />
-                <span>待攻克薄弱节点（点击直达图谱）：</span>
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {stats.weakNodes.slice(0, 6).map((w) => (
-                  <button
-                    key={w.node.id}
-                    type="button"
-                    onClick={() => onLocateNode(w.courseId, w.node.id)}
-                    className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-100"
-                  >
-                    {w.node.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* 2. 各课程图谱进度堆叠对比 */}
-        <div className="rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xs backdrop-blur-xs lg:col-span-4">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-            <BookOpen className="h-4 w-4 text-teal-600" />
-            <span>各专业课图谱掌握对比</span>
-          </h2>
-          <div className="mt-3 space-y-3">
-            {state.courses.map((c) => {
-              const total = Math.max(1, c.nodes.length);
-              const m = c.nodes.filter((n) => n.mastery === 'mastered').length;
-              const r = c.nodes.filter((n) => n.mastery === 'review').length;
-              const w = c.nodes.filter((n) => n.mastery === 'weak').length;
-              const bugs = state.debugEntries.filter((d) => d.courseId === c.id).length;
-
-              return (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => onLocateNode(c.id, c.nodes[0]?.id || '')}
-                  className="block w-full rounded-xl border border-slate-100 bg-slate-50/70 p-2.5 text-left transition-colors hover:border-blue-200 hover:bg-blue-50/40"
-                >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-800">{c.name}</span>
-                    <span className="text-[11px] text-slate-500">
-                      {m}/{c.nodes.length} 掌握 · {bugs} 错题
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-slate-200">
-                    <div className="bg-emerald-500" style={{ width: `${(m / total) * 100}%` }} />
-                    <div className="bg-amber-400" style={{ width: `${(r / total) * 100}%` }} />
-                    <div className="bg-rose-500" style={{ width: `${(w / total) * 100}%` }} />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 3. 错题高频标签统计 */}
-        <div className="rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xs backdrop-blur-xs lg:col-span-4">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-            <Tag className="h-4 w-4 text-amber-600" />
-            <span>高频错题标签统计</span>
-          </h2>
-          {stats.topTags.length === 0 ? (
-            <p className="mt-8 text-center text-xs text-slate-400">暂无错题标签数据</p>
-          ) : (
-            <div className="mt-3 space-y-2.5">
-              {stats.topTags.map(([tag, cnt]) => {
-                const maxCnt = stats.topTags[0][1];
-                const pct = Math.max(18, Math.round((cnt / maxCnt) * 100));
-                return (
-                  <div key={tag} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700">#{tag}</span>
-                      <span className="font-semibold text-slate-900">{cnt} 次</span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-blue-500 to-teal-500"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 艾宾浩斯遗忘曲线与智能待复习队列 */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* 左侧：艾宾浩斯遗忘曲线交互式 SVG 图表 */}
-        <div className="rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xs backdrop-blur-xs lg:col-span-7">
+        {/* 左侧：艾宾浩斯遗忘曲线 SVG */}
+        <div className="arch-panel rounded-lg p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-1.5 text-base font-bold text-slate-900">
-                <BrainCircuit className="h-4 w-4 text-blue-600" />
-                <span>艾宾浩斯遗忘曲线 & 个人记忆分布</span>
+              <h2 className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink-primary)]">
+                <BrainCircuit className="h-4 w-4 text-[#ff9100]" />
+                <span>艾宾浩斯遗忘曲线 &amp; 个人记忆散点分布</span>
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
-                横轴为距上次复习天数 (0~15天)，纵轴为记忆保留率；悬停或点击圆点可查看并定位节点
+              <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                横轴为距上次复习天数 (0~15天)，纵轴为记忆保留率；悬停或点击圆点查看并直达图谱
               </p>
             </div>
-            <div className="flex items-center gap-3 text-[11px] font-medium">
-              <span className="inline-flex items-center gap-1 text-rose-600">
+            <div className="flex items-center gap-3 font-mono text-[10px] font-semibold">
+              <span className="inline-flex items-center gap-1 text-rose-500">
                 <i className="inline-block h-0.5 w-3 border-t-2 border-dashed border-rose-500" /> 自然遗忘
               </span>
-              <span className="inline-flex items-center gap-1 text-blue-600">
-                <i className="inline-block h-0.5 w-3 bg-blue-600" /> 间隔复习巩固
+              <span className="inline-flex items-center gap-1 text-emerald-500">
+                <i className="inline-block h-0.5 w-3 bg-emerald-500" /> 间隔复习巩固
               </span>
             </div>
           </div>
 
           <div className="relative mt-3 overflow-x-auto">
             <svg viewBox={`0 0 ${W} ${H}`} className="w-full min-w-[520px] select-none">
-              {/* 水平网格线 & Y 轴刻度 */}
               {[0, 25, 50, 70, 100].map((val) => {
                 const y = yOf(val);
                 const isThreshold = val === 70;
@@ -429,9 +357,9 @@ export function ProjectOverviewView({
                       y1={y}
                       x2={W - PAD_R}
                       y2={y}
-                      stroke={isThreshold ? '#f59e0b' : '#e2e8f0'}
+                      stroke={isThreshold ? '#ff9100' : svgGridStroke}
                       strokeDasharray={isThreshold ? '5 4' : undefined}
-                      strokeWidth={isThreshold ? 1.4 : 1}
+                      strokeWidth={isThreshold ? 1.5 : 1}
                     />
                     <text
                       x={PAD_L - 8}
@@ -439,7 +367,7 @@ export function ProjectOverviewView({
                       textAnchor="end"
                       fontSize="10"
                       fontWeight={isThreshold ? '700' : '500'}
-                      fill={isThreshold ? '#d97706' : '#64748b'}
+                      fill={isThreshold ? '#ff9100' : svgLabelMuted}
                     >
                       {val}%
                     </text>
@@ -447,41 +375,60 @@ export function ProjectOverviewView({
                 );
               })}
 
-              {/* 70% 阈值文字提示 */}
-              <text x={W - PAD_R - 4} y={yOf(70) - 5} textAnchor="end" fontSize="9.5" fill="#d97706" fontWeight="600">
-                70% 建议复习预警线
-              </text>
+              <g>
+                <rect
+                  x={xOf(11.1) - 54}
+                  y={yOf(70) - 16}
+                  width="108"
+                  height="13"
+                  rx="3"
+                  fill={isDark ? '#1c1c1c' : '#faf8f4'}
+                />
+                <text
+                  x={xOf(11.1)}
+                  y={yOf(70) - 6}
+                  textAnchor="middle"
+                  fontSize="9.5"
+                  fill="#ff9100"
+                  fontWeight="700"
+                >
+                  70% 建议复习预警线
+                </text>
+              </g>
 
-              {/* X 轴天数刻度 */}
               {[0, 1, 2, 4, 7, 10, 15].map((d) => (
                 <g key={d}>
-                  <line x1={xOf(d)} y1={PAD_T} x2={xOf(d)} y2={H - PAD_B} stroke="#f1f5f9" strokeWidth="1" />
-                  <text x={xOf(d)} y={H - 12} textAnchor="middle" fontSize="10" fill="#64748b">
+                  <line
+                    x1={xOf(d)}
+                    y1={PAD_T}
+                    x2={xOf(d)}
+                    y2={H - PAD_B}
+                    stroke={svgVGridStroke}
+                    strokeWidth="1"
+                  />
+                  <text x={xOf(d)} y={H - 12} textAnchor="middle" fontSize="10" fill={svgLabelMuted}>
                     第{d}天
                   </text>
                 </g>
               ))}
 
-              {/* 无复习自然遗忘曲线 */}
               <path
                 d={naturalPath}
                 fill="none"
                 stroke="#f43f5e"
                 strokeWidth="2"
                 strokeDasharray="6 4"
-                opacity="0.75"
+                opacity="0.82"
               />
 
-              {/* 间隔复习巩固曲线 */}
               <path
                 d={spacedPath}
                 fill="none"
-                stroke="#2563eb"
-                strokeWidth="2.5"
-                opacity="0.88"
+                stroke="#10b981"
+                strokeWidth="2.4"
+                opacity="0.92"
               />
 
-              {/* 课程知识节点记忆散点 */}
               {stats.allNodes.map((item) => {
                 const cx = xOf(item.info.elapsedDays);
                 const cy = yOf(item.info.retention);
@@ -489,8 +436,8 @@ export function ProjectOverviewView({
                   item.info.urgency === 'critical'
                     ? '#e11d48'
                     : item.info.urgency === 'due'
-                    ? '#f59e0b'
-                    : '#0d9488';
+                    ? '#ff9100'
+                    : '#10b981';
                 const active = hoveredPoint?.node.id === item.node.id;
                 return (
                   <circle
@@ -499,7 +446,7 @@ export function ProjectOverviewView({
                     cy={cy}
                     r={active ? 7 : 5}
                     fill={fill}
-                    stroke="#ffffff"
+                    stroke={svgDotStroke}
                     strokeWidth="2"
                     style={{ cursor: 'pointer', transition: 'r 120ms ease' }}
                     onMouseEnter={() => setHoveredPoint(item)}
@@ -509,44 +456,48 @@ export function ProjectOverviewView({
               })}
             </svg>
 
-            {/* 悬浮/选中节点提示条 */}
-            <div className="mt-2 flex min-h-[34px] items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs">
+            {/* 底部悬浮节点遥测条 */}
+            <div className="arch-surface-2 mt-2 flex min-h-[36px] items-center justify-between rounded-[4px] px-3 py-1.5 text-xs">
               {hoveredPoint ? (
                 <>
-                  <span className="text-slate-700">
-                    <strong className="text-slate-900">
+                  <span className="text-[var(--ink-secondary)]">
+                    <strong className="text-[var(--ink-primary)]">
                       [{hoveredPoint.courseName}] {hoveredPoint.node.label}
                     </strong>
-                    {' · '}记忆保留率{' '}
-                    <strong className="text-blue-700">{hoveredPoint.info.retention}%</strong>
+                    {' · '}保留率{' '}
+                    <strong className="font-mono text-[#ff9100]">{hoveredPoint.info.retention}%</strong>
                     {' · '}第 {hoveredPoint.info.stage + 1} 轮周期（已过 {hoveredPoint.info.elapsedDays} 天）
                   </span>
                   <button
                     type="button"
                     onClick={() => onReviewNode(hoveredPoint.courseId, hoveredPoint.node.id)}
-                    className="rounded-lg bg-blue-600 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-blue-700"
+                    className="rounded-[4px] bg-[#ff9100] px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#191919] hover:opacity-90"
                   >
                     打卡复习
                   </button>
                 </>
               ) : (
-                <span className="text-slate-400">
-                  提示：将鼠标移至曲线上的彩色圆点可查看具体知识点记忆状态，点击圆点直达知识图谱。
+                <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                  HOVER DOT FOR RETENTION DETAILS · CLICK TO LOCATE ON GRAPH
                 </span>
               )}
             </div>
           </div>
         </div>
 
-        {/* 右侧：今日智能待复习队列 */}
-        <div className="flex flex-col rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xs backdrop-blur-xs lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        {/* 右侧：今日优先复习队列 (Top 6) */}
+        <div className="arch-panel flex flex-col rounded-lg p-5 lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">今日优先复习队列 (Top 6)</h2>
-              <p className="text-[11px] text-slate-500">按记忆保留率从低到高排序，打卡后保留率实时回升</p>
+              <h2 className="text-sm font-bold text-[var(--ink-primary)]">
+                今日优先复习队列 (Top 6)
+              </h2>
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                按记忆保留率升序排列，打卡后保留率实时回升至 100%
+              </p>
             </div>
-            <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
-              {stats.sortedReviewQueue.filter((i) => i.info.retention < 75).length} 项待巩固
+            <span className="rounded-[4px] border border-rose-500/35 bg-rose-500/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-600 dark:text-rose-300">
+              {stats.sortedReviewQueue.filter((i) => i.info.retention < 75).length} 待巩固
             </span>
           </div>
 
@@ -556,35 +507,37 @@ export function ProjectOverviewView({
                 item.info.urgency === 'critical'
                   ? 'bg-rose-500'
                   : item.info.urgency === 'due'
-                  ? 'bg-amber-500'
-                  : 'bg-teal-500';
+                  ? 'bg-[#ff9100]'
+                  : 'bg-emerald-500';
               const badgeClass =
                 item.info.urgency === 'critical'
-                  ? 'text-rose-700 bg-rose-50'
+                  ? 'text-rose-600 dark:text-rose-300 bg-rose-500/12 border-rose-500/30'
                   : item.info.urgency === 'due'
-                  ? 'text-amber-700 bg-amber-50'
-                  : 'text-teal-700 bg-teal-50';
+                  ? 'text-amber-800 dark:text-[#ff9100] bg-[#ff9100]/14 border-[#ff9100]/35'
+                  : 'text-emerald-700 dark:text-emerald-300 bg-emerald-500/12 border-emerald-500/30';
 
               return (
                 <div
                   key={item.node.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5"
+                  className="arch-surface-2 flex items-center justify-between gap-3 rounded-[6px] px-3 py-2.5"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-bold text-slate-900">
+                      <span className="truncate text-xs font-bold text-[var(--ink-primary)]">
                         {item.node.label}
                       </span>
-                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold ${badgeClass}`}>
+                      <span
+                        className={`shrink-0 rounded-[3px] border px-1.5 py-0.5 font-mono text-[10px] font-semibold ${badgeClass}`}
+                      >
                         {item.info.retention}%
                       </span>
                     </div>
-                    <div className="mt-1 flex items-center gap-2 text-[10px] text-slate-500">
+                    <div className="mt-1 flex items-center gap-2 text-[10px] text-[var(--ink-muted)]">
                       <span>{item.courseName}</span>
                       <span>·</span>
-                      <span>{item.info.nextReviewLabel}</span>
+                      <span className="font-mono">{item.info.nextReviewLabel}</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
                       <div
                         className={`h-full rounded-full transition-all ${barColor}`}
                         style={{ width: `${item.info.retention}%` }}
@@ -597,14 +550,14 @@ export function ProjectOverviewView({
                       type="button"
                       title="前往图谱查看"
                       onClick={() => onLocateNode(item.courseId, item.node.id)}
-                      className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
+                      className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1.5 text-[var(--ink-secondary)] hover:border-[#ff9100] hover:text-[#ff9100]"
                     >
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                     <button
                       type="button"
                       onClick={() => onReviewNode(item.courseId, item.node.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-blue-700"
+                      className="inline-flex items-center gap-1 rounded-[4px] bg-[#ff9100] px-2.5 py-1.5 font-mono text-[11px] font-bold text-[#191919] transition-opacity hover:opacity-90"
                     >
                       <Check className="h-3 w-3" />
                       <span>打卡</span>
@@ -617,15 +570,194 @@ export function ProjectOverviewView({
         </div>
       </div>
 
-      {/* 数据备份与恢复管理 */}
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xs backdrop-blur-xs sm:flex-row sm:items-center">
+      {/* Row 3: 4 + 4 + 4 Bento 图表分析区 */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* 1. 全站掌握度环形图 */}
+        <div className="arch-panel rounded-lg p-5 lg:col-span-4">
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink-primary)]">
+            <Activity className="h-4 w-4 text-[#ff9100]" />
+            <span>全站知识图谱掌握分布</span>
+          </h2>
+          <div className="mt-4 flex items-center gap-5">
+            <svg width="128" height="128" viewBox="0 0 128 128" className="shrink-0">
+              <circle cx="64" cy="64" r={R} fill="none" stroke={svgDonutTrack} strokeWidth="14" />
+              <circle
+                cx="64"
+                cy="64"
+                r={R}
+                fill="none"
+                stroke="#10b981"
+                strokeWidth="14"
+                strokeDasharray={`${segMastered} ${C}`}
+                strokeDashoffset={0}
+                transform="rotate(-90 64 64)"
+              />
+              <circle
+                cx="64"
+                cy="64"
+                r={R}
+                fill="none"
+                stroke="#ff9100"
+                strokeWidth="14"
+                strokeDasharray={`${segReview} ${C}`}
+                strokeDashoffset={-segMastered}
+                transform="rotate(-90 64 64)"
+              />
+              <circle
+                cx="64"
+                cy="64"
+                r={R}
+                fill="none"
+                stroke="#e11d48"
+                strokeWidth="14"
+                strokeDasharray={`${segWeak} ${C}`}
+                strokeDashoffset={-(segMastered + segReview)}
+                transform="rotate(-90 64 64)"
+              />
+              <text x="64" y="60" textAnchor="middle" fontSize="18" fontWeight="700" fill={svgDonutText}>
+                {stats.masteryRate}%
+              </text>
+              <text x="64" y="77" textAnchor="middle" fontSize="10" fill={svgLabelMuted}>
+                掌握比例
+              </text>
+            </svg>
+
+            <div className="flex-1 space-y-2 text-xs">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[var(--ink-secondary)]">
+                  <i className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> 已掌握
+                </span>
+                <span className="font-mono font-bold text-[var(--ink-primary)]">
+                  {stats.masteredCount} 个
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[var(--ink-secondary)]">
+                  <i className="h-2.5 w-2.5 rounded-full bg-[#ff9100]" /> 待复习
+                </span>
+                <span className="font-mono font-bold text-[var(--ink-primary)]">
+                  {stats.reviewCount} 个
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[var(--ink-secondary)]">
+                  <i className="h-2.5 w-2.5 rounded-full bg-rose-500" /> 薄弱点
+                </span>
+                <span className="font-mono font-bold text-[var(--ink-primary)]">
+                  {stats.weakCount} 个
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {stats.weakNodes.length > 0 && (
+            <div className="mt-4 border-t border-dashed border-[var(--border-subtle)] pt-3">
+              <p className="mb-1.5 flex items-center gap-1 text-[11px] font-semibold text-rose-500">
+                <AlertTriangle className="h-3 w-3" />
+                <span>待攻克薄弱节点（点击直达图谱）：</span>
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {stats.weakNodes.slice(0, 6).map((w) => (
+                  <button
+                    key={w.node.id}
+                    type="button"
+                    onClick={() => onLocateNode(w.courseId, w.node.id)}
+                    className="rounded-[4px] border border-rose-500/35 bg-rose-500/12 px-2 py-0.5 text-[11px] font-medium text-rose-700 hover:bg-rose-500/20 dark:text-rose-300"
+                  >
+                    {w.node.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* 2. 各课程图谱进度堆叠对比 */}
+        <div className="arch-panel rounded-lg p-5 lg:col-span-4">
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink-primary)]">
+            <BookOpen className="h-4 w-4 text-emerald-500" />
+            <span>各专业课图谱掌握对比</span>
+          </h2>
+          <div className="mt-3 space-y-2.5">
+            {state.courses.map((c) => {
+              const total = Math.max(1, c.nodes.length);
+              const m = c.nodes.filter((n) => n.mastery === 'mastered').length;
+              const r = c.nodes.filter((n) => n.mastery === 'review').length;
+              const w = c.nodes.filter((n) => n.mastery === 'weak').length;
+              const bugs = state.debugEntries.filter((d) => d.courseId === c.id).length;
+
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => onLocateNode(c.id, c.nodes[0]?.id || '')}
+                  className="arch-surface-2 block w-full rounded-[6px] p-2.5 text-left transition-colors hover:border-[#ff9100]"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-[var(--ink-primary)]">{c.name}</span>
+                    <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                      {m}/{c.nodes.length} · {bugs} BUGS
+                    </span>
+                  </div>
+                  <div className="mt-1.5 flex h-2 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                    <div className="bg-emerald-500" style={{ width: `${(m / total) * 100}%` }} />
+                    <div className="bg-[#ff9100]" style={{ width: `${(r / total) * 100}%` }} />
+                    <div className="bg-rose-500" style={{ width: `${(w / total) * 100}%` }} />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 3. 错题高频标签统计 */}
+        <div className="arch-panel rounded-lg p-5 lg:col-span-4">
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink-primary)]">
+            <Tag className="h-4 w-4 text-[#ff9100]" />
+            <span>高频错题标签统计</span>
+          </h2>
+          {stats.topTags.length === 0 ? (
+            <p className="mt-8 text-center font-mono text-xs text-[var(--ink-muted)]">
+              NO TAGS RECORDED YET
+            </p>
+          ) : (
+            <div className="mt-3 space-y-2.5">
+              {stats.topTags.map(([tag, cnt]) => {
+                const maxCnt = stats.topTags[0][1];
+                const pct = Math.max(18, Math.round((cnt / maxCnt) * 100));
+                return (
+                  <div key={tag} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-mono font-medium text-[var(--ink-secondary)]">
+                        #{tag}
+                      </span>
+                      <span className="font-mono font-bold text-[var(--ink-primary)]">
+                        {cnt} 次
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
+                      <div
+                        className="h-full rounded-full bg-[#ff9100]"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Row 4: 本地数据备份与恢复管理 */}
+      <div className="arch-panel flex flex-col justify-between gap-4 rounded-lg p-5 sm:flex-row sm:items-center">
         <div>
-          <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-            <ShieldAlert className="h-4 w-4 text-blue-600" />
-            <span>本地数据管理与 JSON 备份</span>
+          <h3 className="flex items-center gap-1.5 text-sm font-bold text-[var(--ink-primary)]">
+            <ShieldAlert className="h-4 w-4 text-[#ff9100]" />
+            <span>LOCAL STORAGE // 本地数据管理与 JSON 备份</span>
           </h3>
-          <p className="mt-1 text-xs text-slate-500">
-            所有学习图谱、记忆打卡、错题记录与外观偏好均自动存储在当前浏览器，支持导出 JSON 备份迁移。
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">
+            所有学习图谱、艾宾浩斯记忆打卡、错题记录与外观偏好均保存在本地浏览器，支持一键导出 JSON 迁移。
           </p>
         </div>
 
@@ -633,16 +765,16 @@ export function ProjectOverviewView({
           <button
             type="button"
             onClick={handleExportBackup}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3.5 py-2 font-mono text-xs font-medium text-[var(--ink-primary)] hover:border-[#ff9100]"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>导出备份 JSON</span>
+            <span>导出 JSON</span>
           </button>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3.5 py-2 font-mono text-xs font-medium text-[var(--ink-primary)] hover:border-[#ff9100]"
           >
             <Upload className="h-3.5 w-3.5" />
             <span>导入备份</span>
@@ -658,7 +790,7 @@ export function ProjectOverviewView({
           <button
             type="button"
             onClick={onResetSeed}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100"
+            className="inline-flex items-center gap-1.5 rounded-[4px] border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 font-mono text-xs font-medium text-rose-600 hover:bg-rose-500/20 dark:text-rose-300"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>重置演示数据</span>

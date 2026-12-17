@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Bug, Compass, Plus, Search, Tag, Trash2, X } from 'lucide-react';
 import type { CourseGraph, DebugEntry } from '../types';
 
@@ -7,7 +7,9 @@ interface DebugVaultViewProps {
   debugEntries: DebugEntry[];
   filterCourseId: string;
   filterNodeId: string | null;
+  filterTag?: string | null;
   onClearNodeFilter: () => void;
+  onClearTagFilter?: () => void;
   onLocateInGraph: (courseId: string, nodeId: string) => void;
   onAddDebugEntry: (entry: DebugEntry) => void;
   onDeleteDebugEntry: (id: string) => void;
@@ -26,23 +28,6 @@ export const RECOMMENDED_DEBUG_TAGS = [
   '数组越界',
 ];
 
-const TAG_PALETTE = [
-  'bg-blue-50 text-blue-700 border-blue-200',
-  'bg-teal-50 text-teal-700 border-teal-200',
-  'bg-amber-50 text-amber-700 border-amber-200',
-  'bg-indigo-50 text-indigo-700 border-indigo-200',
-  'bg-rose-50 text-rose-700 border-rose-200',
-];
-
-function getTagBadgeClass(tag: string, active: boolean): string {
-  if (active) return 'bg-blue-600 text-white border-blue-600';
-  let hash = 0;
-  for (let i = 0; i < tag.length; i++) {
-    hash = (hash * 31 + tag.charCodeAt(i)) | 0;
-  }
-  return TAG_PALETTE[Math.abs(hash) % TAG_PALETTE.length];
-}
-
 function parseTagList(raw: string): string[] {
   return Array.from(
     new Set(
@@ -54,12 +39,33 @@ function parseTagList(raw: string): string[] {
   );
 }
 
+function renderSplitDiffLines(code: string, kind: 'before' | 'after') {
+  const lines = code.split(/\r?\n/);
+  const marker = kind === 'before' ? '-' : '+';
+  const markerColor = kind === 'before' ? 'text-rose-400' : 'text-emerald-400';
+  const bgHover = kind === 'before' ? 'hover:bg-rose-500/8' : 'hover:bg-emerald-500/8';
+
+  return lines.map((line, idx) => (
+    <div key={idx} className={`flex font-mono text-[11px] leading-[1.6] ${bgHover}`}>
+      <span className="w-8 shrink-0 select-none border-r border-white/8 bg-[#141414] pr-1.5 text-right text-[#5b5a56]">
+        {String(idx + 1).padStart(2, '0')}
+      </span>
+      <span className={`w-5 shrink-0 select-none text-center font-bold ${markerColor}`}>
+        {marker}
+      </span>
+      <span className="whitespace-pre pr-3 text-[#f1eee7]">{line || ' '}</span>
+    </div>
+  ));
+}
+
 export function DebugVaultView({
   courses,
   debugEntries,
   filterCourseId,
   filterNodeId,
+  filterTag,
   onClearNodeFilter,
+  onClearTagFilter,
   onLocateInGraph,
   onAddDebugEntry,
   onDeleteDebugEntry,
@@ -67,10 +73,17 @@ export function DebugVaultView({
   onToast,
 }: DebugVaultViewProps) {
   const [courseFilter, setCourseFilter] = useState<string>(filterCourseId || 'all');
-  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(filterTag ?? null);
   const [searchTerm, setSearchTerm] = useState('');
   const [inlineTagInputs, setInlineTagInputs] = useState<Record<string, string>>({});
   const [showAddModal, setShowAddModal] = useState(false);
+
+  // 同步外部从 CommandPalette 传入的标签过滤
+  useEffect(() => {
+    if (filterTag !== undefined) {
+      setTagFilter(filterTag);
+    }
+  }, [filterTag]);
 
   // 新增表单状态
   const [newCourseId, setNewCourseId] = useState(courses[0]?.id || 'ds');
@@ -133,7 +146,9 @@ export function DebugVaultView({
       return;
     }
     const parsedTags = parseTagList(newTagsInput);
-    const tags = Array.from(new Set([newLang, ...(parsedTags.length > 0 ? parsedTags : ['手动记录'])]));
+    const tags = Array.from(
+      new Set([newLang, ...(parsedTags.length > 0 ? parsedTags : ['手动记录'])]),
+    );
 
     const entry: DebugEntry = {
       id: `dbg-${Date.now()}`,
@@ -172,6 +187,7 @@ export function DebugVaultView({
   const handleRemoveInlineTag = (entry: DebugEntry, tagToRemove: string) => {
     if (tagFilter === tagToRemove && entry.tags.length === 1) {
       setTagFilter(null);
+      onClearTagFilter?.();
     }
     onUpdateEntryTags(
       entry.id,
@@ -179,19 +195,30 @@ export function DebugVaultView({
     );
   };
 
+  const handleSelectTag = (next: string | null) => {
+    setTagFilter(next);
+    if (next === null) {
+      onClearTagFilter?.();
+    }
+  };
+
   return (
-    <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
-      {/* 顶部筛选条 */}
-      <div className="space-y-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xs backdrop-blur-xs">
+    <div className="arch-fade-in mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6">
+      {/* 顶部建筑筛选条与标签云 */}
+      <div className="arch-panel space-y-3 rounded-lg p-4">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-[4px] bg-[#191919] px-2 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#ff9100]">
+              03 // DEBUG VAULT
+            </span>
+
             <select
               value={courseFilter}
               onChange={(e) => {
                 onClearNodeFilter();
                 setCourseFilter(e.target.value);
               }}
-              className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:border-blue-500 focus:outline-none"
+              className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
             >
               <option value="all">全部课程 ({debugEntries.length})</option>
               {courses.map((c) => (
@@ -202,9 +229,9 @@ export function DebugVaultView({
             </select>
 
             {filterNodeId && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700">
-                <span>仅看选中知识节点</span>
-                <button type="button" onClick={onClearNodeFilter} className="hover:text-blue-900">
+              <span className="inline-flex items-center gap-1 rounded-[4px] border border-[#ff9100]/50 bg-[#ff9100]/12 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-800 dark:text-[#ff9100]">
+                <span>NODE FILTER ACTIVE</span>
+                <button type="button" onClick={onClearNodeFilter} className="hover:opacity-75">
                   <X className="h-3.5 w-3.5" />
                 </button>
               </span>
@@ -213,13 +240,13 @@ export function DebugVaultView({
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="搜索报错日志 / 标签 / 关键词..."
-                className="w-48 rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-8 text-xs focus:border-blue-500 focus:bg-white focus:outline-none sm:w-64"
+                className="w-48 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] py-1.5 pr-3 pl-8 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[#ff9100] focus:outline-none sm:w-64"
               />
             </div>
 
@@ -230,7 +257,7 @@ export function DebugVaultView({
                 setNewNodeId(courses[0]?.nodes[0]?.id || '');
                 setShowAddModal(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-blue-700"
+              className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#ff9100] px-3.5 py-1.5 font-mono text-xs font-bold text-[#191919] transition-opacity hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>记录新错题</span>
@@ -239,21 +266,21 @@ export function DebugVaultView({
         </div>
 
         {/* 标签云筛选栏 */}
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2.5">
-          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
-            <Tag className="h-3 w-3 text-blue-600" />
-            <span>标签筛选：</span>
+        <div className="flex flex-wrap items-center gap-1.5 border-t border-dashed border-[var(--border-subtle)] pt-2.5">
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+            <Tag className="h-3 w-3 text-[#ff9100]" />
+            <span>TAGS:</span>
           </span>
           <button
             type="button"
-            onClick={() => setTagFilter(null)}
-            className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-all ${
+            onClick={() => handleSelectTag(null)}
+            className={`rounded-[4px] border px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors ${
               tagFilter === null
-                ? 'border-slate-900 bg-slate-900 text-white'
-                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                ? 'border-[#ff9100] bg-[#191919] text-[#f1eee7]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
             }`}
           >
-            全部标签
+            全部 ({debugEntries.length})
           </button>
           {tagCounts.map(([tag, count]) => {
             const active = tagFilter === tag;
@@ -261,13 +288,16 @@ export function DebugVaultView({
               <button
                 key={tag}
                 type="button"
-                onClick={() => setTagFilter(active ? null : tag)}
-                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-all ${getTagBadgeClass(
-                  tag,
-                  active,
-                )}`}
+                onClick={() => handleSelectTag(active ? null : tag)}
+                className={`inline-flex items-center gap-1 rounded-[4px] border px-2.5 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+                  active
+                    ? 'border-[#ff9100] bg-[#191919] text-[#ff9100]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
+                }`}
               >
-                #{tag} ({count})
+                {active && <span className="h-1.5 w-1.5 rounded-full bg-[#ff9100]" />}
+                <span>#{tag}</span>
+                <span className="opacity-65">({count})</span>
               </button>
             );
           })}
@@ -276,10 +306,14 @@ export function DebugVaultView({
 
       {/* 错题卡片列表 */}
       {filteredEntries.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white/95 py-16 text-center">
-          <Bug className="h-10 w-10 text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-slate-700">未找到匹配的 Debug 错题记录</p>
-          <p className="mt-1 text-xs text-slate-400">可调整筛选条件或取消标签过滤，也可以新增一条错题。</p>
+        <div className="arch-panel flex flex-col items-center justify-center rounded-lg border-dashed py-16 text-center">
+          <Bug className="h-10 w-10 text-[var(--ink-muted)]" />
+          <p className="mt-3 font-mono text-xs font-bold tracking-wider text-[var(--ink-primary)] uppercase">
+            NO MATCHING DEBUG RECORDS
+          </p>
+          <p className="mt-1 text-xs text-[var(--ink-muted)]">
+            可调整筛选条件或取消标签过滤，也可以点击右上角新增一条错题。
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -288,55 +322,61 @@ export function DebugVaultView({
             const node = course?.nodes.find((n) => n.id === entry.nodeId);
 
             return (
-              <div
-                key={entry.id}
-                className="rounded-2xl border border-slate-200 bg-white/95 p-5 shadow-2xs backdrop-blur-xs transition-shadow hover:shadow-sm"
-              >
-                <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-3 sm:flex-row sm:items-start">
+              <div key={entry.id} className="arch-panel rounded-lg p-5">
+                <div className="flex flex-col justify-between gap-3 border-b border-[var(--border-subtle)] pb-3 sm:flex-row sm:items-start">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                        {course?.name || '专业课'}
+                      <span className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ink-primary)]">
+                        {course?.code || 'CS'} · {course?.name || '专业课'}
                       </span>
                       {node && (
-                        <span className="rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700">
+                        <span className="rounded-[4px] border border-[#ff9100]/40 bg-[#ff9100]/12 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-[#ff9100]">
                           节点：{node.label}
                         </span>
                       )}
-                      <span className="rounded-md bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-white">
+                      <span className="rounded-[4px] bg-[#191919] px-2 py-0.5 font-mono text-[10px] font-semibold text-[#f1eee7]">
                         {entry.language}
                       </span>
-                      <span className="text-[11px] text-slate-400">{entry.createdAt}</span>
+                      <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                        {entry.createdAt}
+                      </span>
                     </div>
-                    <h3 className="mt-2 text-base font-bold text-slate-900">{entry.title}</h3>
+
+                    <h3 className="mt-2 text-base font-bold text-[var(--ink-primary)]">
+                      {entry.title}
+                    </h3>
 
                     {/* 卡片标签展示与行内编辑 */}
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                      {entry.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${getTagBadgeClass(
-                            tag,
-                            tagFilter === tag,
-                          )}`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => setTagFilter(tagFilter === tag ? null : tag)}
-                            className="hover:underline"
+                      {entry.tags.map((tag) => {
+                        const isTagActive = tagFilter === tag;
+                        return (
+                          <span
+                            key={tag}
+                            className={`inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 font-mono text-[11px] font-medium ${
+                              isTagActive
+                                ? 'border-[#ff9100] bg-[#191919] text-[#ff9100]'
+                                : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--ink-secondary)]'
+                            }`}
                           >
-                            #{tag}
-                          </button>
-                          <button
-                            type="button"
-                            title={`移除标签 ${tag}`}
-                            onClick={() => handleRemoveInlineTag(entry, tag)}
-                            className="opacity-65 hover:opacity-100"
-                          >
-                            <X className="h-3 w-3" />
-                          </button>
-                        </span>
-                      ))}
+                            <button
+                              type="button"
+                              onClick={() => handleSelectTag(isTagActive ? null : tag)}
+                              className="hover:underline"
+                            >
+                              #{tag}
+                            </button>
+                            <button
+                              type="button"
+                              title={`移除标签 ${tag}`}
+                              onClick={() => handleRemoveInlineTag(entry, tag)}
+                              className="opacity-65 hover:text-rose-500 hover:opacity-100"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                          </span>
+                        );
+                      })}
 
                       <form
                         onSubmit={(e) => {
@@ -355,7 +395,7 @@ export function DebugVaultView({
                             }))
                           }
                           placeholder="+ 标签"
-                          className="w-20 rounded-full border border-dashed border-slate-300 bg-slate-50 px-2.5 py-0.5 text-[11px] text-slate-700 placeholder:text-slate-400 focus:w-28 focus:border-blue-400 focus:bg-white focus:outline-none"
+                          className="w-20 rounded-[4px] border border-dashed border-[var(--border-strong)] bg-transparent px-2 py-0.5 font-mono text-[11px] text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:w-28 focus:border-[#ff9100] focus:outline-none"
                         />
                       </form>
                     </div>
@@ -365,16 +405,16 @@ export function DebugVaultView({
                     <button
                       type="button"
                       onClick={() => onLocateInGraph(entry.courseId, entry.nodeId)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                      className="inline-flex items-center gap-1 rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg-surface-2)] px-3 py-1.5 font-mono text-[11px] font-semibold text-[var(--ink-primary)] transition-colors hover:border-[#ff9100] hover:text-[#ff9100]"
                     >
-                      <Compass className="h-3.5 w-3.5" />
+                      <Compass className="h-3.5 w-3.5 text-[#ff9100]" />
                       <span>在图谱中定位</span>
                     </button>
                     <button
                       type="button"
                       title="删除记录"
                       onClick={() => onDeleteDebugEntry(entry.id)}
-                      className="rounded-xl border border-slate-200 p-1.5 text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                      className="rounded-[4px] border border-[var(--border-subtle)] p-1.5 text-[var(--ink-muted)] hover:border-rose-500/50 hover:bg-rose-500/12 hover:text-rose-500"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -383,33 +423,36 @@ export function DebugVaultView({
 
                 {/* 报错与根因 */}
                 <div className="mt-3 space-y-2">
-                  <div className="rounded-xl border border-rose-200 bg-rose-50/80 px-3 py-2 font-mono text-xs text-rose-800">
+                  <div className="rounded-[4px] border border-rose-500/35 bg-[#191919] px-3 py-2 font-mono text-xs text-rose-300">
+                    <span className="mr-2 font-bold text-rose-500">[ERR]</span>
                     {entry.errorMessage}
                   </div>
-                  <p className="text-xs leading-relaxed text-slate-700">
-                    <strong className="text-slate-900">根因分析：</strong>
+                  <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
+                    <strong className="text-[var(--ink-primary)]">根因复盘：</strong>
                     {entry.rootCause}
                   </p>
                 </div>
 
-                {/* 修复前后对比 */}
+                {/* IDE Split Diff 修复前后对比 */}
                 <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-                  <div className="overflow-hidden rounded-xl border border-rose-200 bg-rose-50/40">
-                    <div className="border-b border-rose-200/70 bg-rose-100/70 px-3 py-1 text-[11px] font-bold text-rose-800">
-                      修复前 (Buggy)
+                  <div className="overflow-hidden rounded-[6px] border border-rose-500/35 bg-[#191919]">
+                    <div className="flex items-center justify-between border-b border-white/10 bg-[#141414] px-3 py-1.5 font-mono text-[10px] font-bold">
+                      <span className="text-rose-400">BEFORE // 修复前 (BUGGY)</span>
+                      <span className="text-[#66635b]">{entry.language}</span>
                     </div>
-                    <pre className="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-slate-800">
-                      {entry.beforeCode}
-                    </pre>
+                    <div className="overflow-x-auto py-2">
+                      {renderSplitDiffLines(entry.beforeCode, 'before')}
+                    </div>
                   </div>
 
-                  <div className="overflow-hidden rounded-xl border border-emerald-200 bg-emerald-50/40">
-                    <div className="border-b border-emerald-200/70 bg-emerald-100/70 px-3 py-1 text-[11px] font-bold text-emerald-800">
-                      修复后 (Fixed)
+                  <div className="overflow-hidden rounded-[6px] border border-emerald-500/35 bg-[#191919]">
+                    <div className="flex items-center justify-between border-b border-white/10 bg-[#141414] px-3 py-1.5 font-mono text-[10px] font-bold">
+                      <span className="text-emerald-400">AFTER // 修复后 (FIXED)</span>
+                      <span className="text-[#66635b]">{entry.language}</span>
                     </div>
-                    <pre className="overflow-x-auto p-3 font-mono text-[11px] leading-relaxed text-slate-800">
-                      {entry.afterCode}
-                    </pre>
+                    <div className="overflow-x-auto py-2">
+                      {renderSplitDiffLines(entry.afterCode, 'after')}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -420,17 +463,24 @@ export function DebugVaultView({
 
       {/* 新增错题弹窗 */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowAddModal(false);
+          }}
+        >
+          <div className="arch-panel w-full max-w-xl overflow-hidden rounded-lg">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
               <div className="flex items-center gap-2">
-                <Bug className="h-5 w-5 text-blue-600" />
-                <h2 className="text-base font-bold text-slate-900">记录新 Debug 错题并绑定知识节点</h2>
+                <Bug className="h-5 w-5 text-[#ff9100]" />
+                <h2 className="text-sm font-bold text-[var(--ink-primary)]">
+                  记录新 Debug 错题并绑定知识节点
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded-[4px] p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-surface-2)]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -439,7 +489,9 @@ export function DebugVaultView({
             <div className="max-h-[72vh] space-y-3 overflow-y-auto px-6 py-5">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">课程</label>
+                  <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                    课程
+                  </label>
                   <select
                     value={newCourseId}
                     onChange={(e) => {
@@ -448,7 +500,7 @@ export function DebugVaultView({
                       const c = courseMap.get(cid);
                       setNewNodeId(c?.nodes[0]?.id || '');
                     }}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                   >
                     {courses.map((c) => (
                       <option key={c.id} value={c.id}>
@@ -459,11 +511,13 @@ export function DebugVaultView({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">绑定图谱节点</label>
+                  <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                    绑定图谱节点
+                  </label>
                   <select
                     value={newNodeId}
                     onChange={(e) => setNewNodeId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                   >
                     {modalCourse.nodes.map((n) => (
                       <option key={n.id} value={n.id}>
@@ -474,11 +528,13 @@ export function DebugVaultView({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">语言</label>
+                  <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                    语言
+                  </label>
                   <select
                     value={newLang}
                     onChange={(e) => setNewLang(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                   >
                     {['C', 'C++', 'Python', 'Java', 'TypeScript'].map((l) => (
                       <option key={l} value={l}>
@@ -490,29 +546,33 @@ export function DebugVaultView({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">错题标题 *</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                  错题标题 *
+                </label>
                 <input
                   type="text"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="例如：Dijkstra 未跳过堆中过期节点导致超时"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">报错信息 *</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                  报错信息 *
+                </label>
                 <input
                   type="text"
                   value={newError}
                   onChange={(e) => setNewError(e.target.value)}
                   placeholder="例如：Time Limit Exceeded / Segmentation fault"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 font-mono text-xs text-rose-700 focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 font-mono text-xs text-rose-600 focus:border-[#ff9100] focus:outline-none dark:text-rose-400"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
                   标签（逗号或空格分隔，也可点选推荐标签）
                 </label>
                 <input
@@ -520,7 +580,7 @@ export function DebugVaultView({
                   value={newTagsInput}
                   onChange={(e) => setNewTagsInput(e.target.value)}
                   placeholder="例如：边界条件, 堆优化, 超时"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {RECOMMENDED_DEBUG_TAGS.map((tag) => {
@@ -530,10 +590,10 @@ export function DebugVaultView({
                         key={tag}
                         type="button"
                         onClick={() => handleToggleRecommendedTag(tag)}
-                        className={`rounded-full border px-2 py-0.5 text-[10px] font-medium transition-all ${
+                        className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] font-medium transition-colors ${
                           selected
-                            ? 'border-blue-600 bg-blue-600 text-white'
-                            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                            ? 'border-[#ff9100] bg-[#ff9100] text-[#191919]'
+                            : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
                         }`}
                       >
                         + {tag}
@@ -544,50 +604,56 @@ export function DebugVaultView({
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">根因分析</label>
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-secondary)]">
+                  根因分析
+                </label>
                 <textarea
                   rows={2}
                   value={newRootCause}
                   onChange={(e) => setNewRootCause(e.target.value)}
                   placeholder="为什么会出现这个 Bug？下次如何避免？"
-                  className="w-full rounded-xl border border-slate-200 p-2.5 text-xs focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-rose-700">修复前代码</label>
+                  <label className="mb-1 block font-mono text-[11px] font-semibold text-rose-500">
+                    修复前代码
+                  </label>
                   <textarea
                     rows={4}
                     value={newBefore}
                     onChange={(e) => setNewBefore(e.target.value)}
-                    className="w-full rounded-xl border border-rose-200 bg-rose-50/30 p-2.5 font-mono text-xs focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded-[4px] border border-rose-500/35 bg-[#141414] p-2.5 font-mono text-xs text-[#f1eee7] focus:border-[#ff9100] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-emerald-700">修复后代码</label>
+                  <label className="mb-1 block font-mono text-[11px] font-semibold text-emerald-500">
+                    修复后代码
+                  </label>
                   <textarea
                     rows={4}
                     value={newAfter}
                     onChange={(e) => setNewAfter(e.target.value)}
-                    className="w-full rounded-xl border border-emerald-200 bg-emerald-50/30 p-2.5 font-mono text-xs focus:border-blue-500 focus:outline-none"
+                    className="w-full rounded-[4px] border border-emerald-500/35 bg-[#141414] p-2.5 font-mono text-xs text-[#f1eee7] focus:border-[#ff9100] focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-100 px-6 py-4">
+            <div className="flex justify-end gap-2 border-t border-[var(--border-subtle)] px-6 py-3.5">
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
-                className="rounded-xl px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                className="rounded-[4px] px-4 py-2 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-surface-2)]"
               >
                 取消
               </button>
               <button
                 type="button"
                 onClick={handleCreateEntry}
-                className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+                className="rounded-[4px] bg-[#ff9100] px-4 py-2 font-mono text-xs font-bold text-[#191919] transition-opacity hover:opacity-90"
               >
                 保存入库
               </button>

@@ -19,6 +19,13 @@ export function getInitialState(): AppState {
   };
 }
 
+function resolveThemeMode(prefs?: Partial<AppState['uiPreferences']>): 'light' | 'dark' {
+  if (prefs?.themeMode === 'dark' || prefs?.themeMode === 'light') {
+    return prefs.themeMode;
+  }
+  return prefs?.bgPreset === 'midnight' ? 'dark' : 'light';
+}
+
 export function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -27,6 +34,10 @@ export function loadState(): AppState {
     if (!Array.isArray(parsed.courses) || parsed.courses.length === 0) {
       return getInitialState();
     }
+    const mergedPrefs = {
+      ...DEFAULT_UI_PREFERENCES,
+      ...(parsed.uiPreferences || {}),
+    };
     return {
       courses: parsed.courses,
       activeCourseId: parsed.activeCourseId || parsed.courses[0].id,
@@ -39,8 +50,8 @@ export function loadState(): AppState {
         ...(parsed.aiConfig || {}),
       },
       uiPreferences: {
-        ...DEFAULT_UI_PREFERENCES,
-        ...(parsed.uiPreferences || {}),
+        ...mergedPrefs,
+        themeMode: resolveThemeMode(parsed.uiPreferences),
       },
     };
   } catch {
@@ -83,6 +94,7 @@ export function importBackupJson(jsonText: string): AppState {
     uiPreferences: {
       ...DEFAULT_UI_PREFERENCES,
       ...(parsed.uiPreferences || {}),
+      themeMode: resolveThemeMode(parsed.uiPreferences),
     },
   };
   saveState(next);

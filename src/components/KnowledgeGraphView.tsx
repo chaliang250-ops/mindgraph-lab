@@ -28,6 +28,7 @@ interface KnowledgeGraphViewProps {
   selectedNodeId: string | null;
   debugEntries: DebugEntry[];
   aiConfig: AiConfig;
+  isDark: boolean;
   onSelectCourse: (courseId: string) => void;
   onSelectNode: (nodeId: string | null) => void;
   onUpdateNodeMastery: (courseId: string, nodeId: string, mastery: MasteryStatus) => void;
@@ -38,33 +39,47 @@ interface KnowledgeGraphViewProps {
   onToast: (msg: string) => void;
 }
 
-const NODE_W = 166;
+const NODE_W = 170;
 const NODE_H = 60;
 
 const MASTERY_STYLE: Record<
   MasteryStatus,
-  { label: string; badge: string; stroke: string; fill: string; dot: string }
+  {
+    label: string;
+    badge: string;
+    dot: string;
+    strokeLight: string;
+    strokeDark: string;
+    fillLight: string;
+    fillDark: string;
+  }
 > = {
   mastered: {
     label: '已掌握',
-    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    stroke: '#10b981',
-    fill: '#ffffff',
+    badge: 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
     dot: '#10b981',
+    strokeLight: 'rgba(35, 35, 35, 0.24)',
+    strokeDark: 'rgba(241, 238, 231, 0.22)',
+    fillLight: '#faf8f4',
+    fillDark: '#191919',
   },
   weak: {
     label: '薄弱点',
-    badge: 'bg-rose-50 text-rose-700 border-rose-200',
-    stroke: '#f43f5e',
-    fill: '#fff1f2',
-    dot: '#f43f5e',
+    badge: 'border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300',
+    dot: '#e11d48',
+    strokeLight: 'rgba(225, 29, 72, 0.65)',
+    strokeDark: 'rgba(244, 63, 94, 0.72)',
+    fillLight: '#fdf2f4',
+    fillDark: '#26171a',
   },
   review: {
     label: '待复习',
-    badge: 'bg-amber-50 text-amber-700 border-amber-200',
-    stroke: '#f59e0b',
-    fill: '#fffbeb',
-    dot: '#f59e0b',
+    badge: 'border-[#ff9100]/45 bg-[#ff9100]/14 text-amber-800 dark:text-[#ff9100]',
+    dot: '#ff9100',
+    strokeLight: 'rgba(255, 145, 0, 0.7)',
+    strokeDark: 'rgba(255, 145, 0, 0.72)',
+    fillLight: '#fbf5ea',
+    fillDark: '#261f14',
   },
 };
 
@@ -82,7 +97,7 @@ function computeLayout(nodes: GraphNode[]): Record<string, { x: number; y: numbe
   const pos: Record<string, { x: number; y: number }> = {};
   levels.forEach((lv, colIdx) => {
     const group = byLevel.get(lv) || [];
-    const x = 60 + colIdx * 225;
+    const x = 48 + colIdx * 242;
     const stepY = canvasH / (group.length + 1);
     group.forEach((node, rowIdx) => {
       pos[node.id] = {
@@ -107,6 +122,7 @@ export function KnowledgeGraphView({
   selectedNodeId,
   debugEntries,
   aiConfig,
+  isDark,
   onSelectCourse,
   onSelectNode,
   onUpdateNodeMastery,
@@ -287,11 +303,20 @@ export function KnowledgeGraphView({
   const weakCount = activeCourse.nodes.filter((n) => n.mastery === 'weak').length;
   const masteredCount = activeCourse.nodes.filter((n) => n.mastery === 'mastered').length;
 
+  const svgArrowDefault = isDark ? '#66635b' : '#9c988e';
+  const svgEdgeDefault = isDark ? '#3a3936' : '#c9c4b8';
+  const svgTextTitle = isDark ? '#f1eee7' : '#232323';
+  const svgTextSub = isDark ? '#8a8882' : '#7c7a74';
+  const svgBadgeStroke = isDark ? '#191919' : '#faf8f4';
+
   return (
-    <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
-      {/* 顶部课程切换与工具栏 */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
+    <div className="arch-fade-in mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6">
+      {/* 顶部建筑工具栏 */}
+      <div className="arch-panel flex flex-col gap-3 rounded-lg p-3.5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-[4px] bg-[#191919] px-2 py-1 font-mono text-[10px] font-semibold tracking-wider text-[#ff9100]">
+            01 // GRAPH
+          </span>
           {courses.map((c) => {
             const active = c.id === activeCourse.id;
             return (
@@ -302,15 +327,21 @@ export function KnowledgeGraphView({
                   onSelectCourse(c.id);
                   onSelectNode(c.nodes[0]?.id ?? null);
                 }}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all ${
+                className={`flex items-center gap-1.5 rounded-[4px] border px-3 py-1.5 text-xs font-semibold transition-colors ${
                   active
-                    ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
-                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    ? 'border-[#ff9100] bg-[#191919] text-[#f1eee7]'
+                    : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
                 }`}
               >
-                <BookOpen className="h-3.5 w-3.5" />
+                <BookOpen className={`h-3.5 w-3.5 ${active ? 'text-[#ff9100]' : ''}`} />
                 <span>{c.name}</span>
-                <span className={`rounded px-1 text-[10px] ${active ? 'bg-blue-500 text-white' : 'bg-white text-slate-500'}`}>
+                <span
+                  className={`rounded-[3px] px-1 font-mono text-[10px] ${
+                    active
+                      ? 'bg-[#ff9100]/20 text-[#ff9100]'
+                      : 'bg-[var(--bg-surface)] text-[var(--ink-muted)]'
+                  }`}
+                >
                   {c.nodes.length}
                 </span>
               </button>
@@ -320,78 +351,73 @@ export function KnowledgeGraphView({
           <button
             type="button"
             onClick={() => setShowGenModal(true)}
-            className="inline-flex items-center gap-1 rounded-xl border border-dashed border-blue-400 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+            className="inline-flex items-center gap-1 rounded-[4px] border border-dashed border-[#ff9100]/70 bg-[#ff9100]/10 px-3 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-[#ff9100]/20 dark:text-[#ff9100]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>从笔记生成图谱</span>
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="搜索知识节点..."
-              className="w-40 rounded-xl border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-8 text-xs focus:border-blue-500 focus:bg-white focus:outline-none sm:w-48"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setWeakOnly((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all ${
-              weakOnly
-                ? 'border-rose-300 bg-rose-50 text-rose-700'
-                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            <AlertTriangle className="h-3.5 w-3.5" />
-            <span>仅高亮薄弱点 ({weakCount})</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportSvg}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-          >
-            <Download className="h-3.5 w-3.5" />
-            <span>导出 SVG</span>
-          </button>
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="检索知识节点或章节..."
+            className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] py-1.5 pr-7 pl-8 text-xs text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] focus:border-[#ff9100] focus:outline-none sm:w-56"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => setSearchTerm('')}
+              className="absolute top-1/2 right-2 -translate-y-1/2 text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 主体：左侧 SVG 交互图谱 + 右侧节点详情抽屉 */}
+      {/* 主体：左侧沉浸式 SVG 交互图谱 + 右侧节点详情检查器 */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* SVG 画布 */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs lg:col-span-8">
-          {/* 课程摘要条与图例 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5 text-xs">
-            <div className="flex items-center gap-2 text-slate-600">
-              <span className="font-semibold text-slate-800">{activeCourse.name}</span>
-              <span className="text-slate-300">|</span>
-              <span>已掌握 {masteredCount}/{activeCourse.nodes.length}</span>
+        {/* 左侧图谱画布 */}
+        <div className="arch-panel relative overflow-hidden rounded-lg lg:col-span-8">
+          {/* 顶部遥测信息条 */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-2 text-xs">
+            <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-secondary)]">
+              <span className="font-bold text-[var(--ink-primary)]">
+                {activeCourse.code} // {activeCourse.name}
+              </span>
+              <span className="text-[var(--ink-muted)]">|</span>
+              <span>
+                MASTERED <strong className="text-[var(--ink-primary)]">{masteredCount}</strong>/
+                {activeCourse.nodes.length}
+              </span>
             </div>
-            <div className="flex items-center gap-3 text-[11px] text-slate-600">
+            <div className="flex items-center gap-3 font-mono text-[10px] text-[var(--ink-secondary)]">
               <span className="inline-flex items-center gap-1">
-                <i className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> 已掌握
+                <i className="h-2 w-2 rounded-full bg-emerald-500" /> 已掌握
               </span>
               <span className="inline-flex items-center gap-1">
-                <i className="h-2.5 w-2.5 rounded-full bg-rose-500" /> 薄弱点
+                <i className="h-2 w-2 rounded-full bg-rose-500" /> 薄弱点
               </span>
               <span className="inline-flex items-center gap-1">
-                <i className="h-2.5 w-2.5 rounded-full bg-amber-500" /> 待复习
+                <i className="h-2 w-2 rounded-full bg-[#ff9100]" /> 待复习
               </span>
             </div>
           </div>
 
-          <div className="bg-dot-grid relative h-[520px] w-full select-none">
+          <div className="arch-dot-grid relative h-[580px] w-full select-none">
+            {/* 右上角实时视口标尺 */}
+            <div className="pointer-events-none absolute top-3 right-3 z-10 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)] backdrop-blur-xs">
+              ZOOM {Math.round(zoom * 100)}% // DRAG NODE OR PAN
+            </div>
+
             <svg
               ref={svgRef}
               className="h-full w-full cursor-grab active:cursor-grabbing"
-              viewBox="0 0 1160 540"
+              viewBox="0 0 1220 540"
               onMouseDown={handleSvgMouseDown}
               onMouseMove={handleSvgMouseMove}
               onMouseUp={handleSvgMouseUp}
@@ -414,7 +440,7 @@ export function KnowledgeGraphView({
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill={svgArrowDefault} />
                 </marker>
                 <marker
                   id="arrow-active"
@@ -425,11 +451,11 @@ export function KnowledgeGraphView({
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#ff9100" />
                 </marker>
               </defs>
 
-              <rect data-canvas-bg="1" x="0" y="0" width="1160" height="540" fill="transparent" />
+              <rect data-canvas-bg="1" x="0" y="0" width="1220" height="540" fill="transparent" />
 
               <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
                 {/* 连线 */}
@@ -454,26 +480,14 @@ export function KnowledgeGraphView({
                       : `M ${sPos.x + NODE_W / 2} ${sPos.y + NODE_H} C ${sPos.x + NODE_W / 2} ${y1 + 50}, ${tPos.x + NODE_W / 2} ${y2 - 50}, ${tPos.x + NODE_W / 2} ${tPos.y}`;
 
                   return (
-                    <g key={edge.id} opacity={weakOnly ? 0.25 : isHighlighted ? 1 : 0.6}>
+                    <g key={edge.id} opacity={weakOnly ? 0.2 : isHighlighted ? 1 : 0.65}>
                       <path
                         d={pathD}
                         fill="none"
-                        stroke={isHighlighted ? '#2563eb' : '#cbd5e1'}
-                        strokeWidth={isHighlighted ? 2.4 : 1.6}
+                        stroke={isHighlighted ? '#ff9100' : svgEdgeDefault}
+                        strokeWidth={isHighlighted ? 2.4 : 1.5}
                         markerEnd={isHighlighted ? 'url(#arrow-active)' : 'url(#arrow-default)'}
                       />
-                      {isHighlighted && (
-                        <text
-                          x={(x1 + x2) / 2}
-                          y={(y1 + y2) / 2 - 6}
-                          textAnchor="middle"
-                          fontSize="10"
-                          fontWeight="600"
-                          fill="#1d4ed8"
-                        >
-                          {edge.relation}
-                        </text>
-                      )}
                     </g>
                   );
                 })}
@@ -491,17 +505,26 @@ export function KnowledgeGraphView({
 
                   const dimmed =
                     (weakOnly && node.mastery !== 'weak') ||
-                    (!matchesSearch) ||
-                    (focusNodeId !== null && !weakOnly && !relatedNodeIds.has(node.id) && !searchTerm.trim());
+                    !matchesSearch ||
+                    (focusNodeId !== null &&
+                      !weakOnly &&
+                      !relatedNodeIds.has(node.id) &&
+                      !searchTerm.trim());
 
                   const bugCnt = debugCountByNode[node.id] || 0;
+                  const nodeFill = isDark ? style.fillDark : style.fillLight;
+                  const nodeStroke = isSelected
+                    ? '#ff9100'
+                    : isDark
+                    ? style.strokeDark
+                    : style.strokeLight;
 
                   return (
                     <g
                       key={node.id}
                       transform={`translate(${pos.x}, ${pos.y})`}
                       style={{ cursor: 'pointer', transition: 'opacity 180ms ease' }}
-                      opacity={dimmed ? 0.26 : 1}
+                      opacity={dimmed ? 0.22 : 1}
                       onMouseEnter={() => setHoveredNodeId(node.id)}
                       onMouseLeave={() => setHoveredNodeId(null)}
                       onMouseDown={(e) => {
@@ -519,26 +542,44 @@ export function KnowledgeGraphView({
                       <rect
                         width={NODE_W}
                         height={NODE_H}
-                        rx="12"
-                        fill={style.fill}
-                        stroke={isSelected ? '#2563eb' : style.stroke}
-                        strokeWidth={isSelected ? 2.8 : 1.6}
-                        filter={isSelected ? 'drop-shadow(0px 4px 10px rgba(37,99,235,0.22))' : 'drop-shadow(0px 2px 4px rgba(15,23,42,0.06))'}
+                        rx="6"
+                        fill={nodeFill}
+                        stroke={nodeStroke}
+                        strokeWidth={isSelected ? 2.4 : 1.25}
+                        filter={
+                          isSelected
+                            ? 'drop-shadow(0px 0px 10px rgba(255,145,0,0.28))'
+                            : undefined
+                        }
                       />
-                      {/* 左侧掌握度色条 */}
-                      <rect x="0" y="10" width="5" height={NODE_H - 20} rx="2.5" fill={style.dot} />
-                      <text x="14" y="23" fontSize="10" fill="#64748b" fontWeight="500">
+                      {/* 左侧掌握度状态竖条 */}
+                      <rect x="6" y="10" width="3.5" height={NODE_H - 20} rx="1.5" fill={style.dot} />
+                      <text x="16" y="23" fontSize="9.5" fill={svgTextSub} fontWeight="600">
                         {node.chapter.slice(0, 12)}
                       </text>
-                      <text x="14" y="43" fontSize="12.5" fill="#0f172a" fontWeight="700">
-                        {node.label.length > 11 ? `${node.label.slice(0, 10)}…` : node.label}
+                      <text x="16" y="43" fontSize="12" fill={svgTextTitle} fontWeight="700">
+                        {node.label.length > 13 ? `${node.label.slice(0, 12)}…` : node.label}
                       </text>
 
                       {/* 关联错题徽章 */}
                       {bugCnt > 0 && (
-                        <g transform={`translate(${NODE_W - 22}, -8)`}>
-                          <circle cx="10" cy="10" r="10" fill="#e11d48" stroke="#ffffff" strokeWidth="2" />
-                          <text x="10" y="14" textAnchor="middle" fontSize="10" fontWeight="700" fill="#ffffff">
+                        <g transform={`translate(${NODE_W - 18}, -8)`}>
+                          <circle
+                            cx="9"
+                            cy="9"
+                            r="9"
+                            fill="#e11d48"
+                            stroke={svgBadgeStroke}
+                            strokeWidth="2"
+                          />
+                          <text
+                            x="9"
+                            y="12.5"
+                            textAnchor="middle"
+                            fontSize="9.5"
+                            fontWeight="700"
+                            fill="#ffffff"
+                          >
                             {bugCnt}
                           </text>
                         </g>
@@ -546,80 +587,151 @@ export function KnowledgeGraphView({
                     </g>
                   );
                 })}
+
+                {/* 高亮连线关系标签（置于节点上方防止截断） */}
+                {!weakOnly &&
+                  activeCourse.edges.map((edge) => {
+                    const isHighlighted =
+                      focusNodeId !== null &&
+                      edge.relation &&
+                      (edge.source === focusNodeId || edge.target === focusNodeId);
+                    if (!isHighlighted) return null;
+                    const sPos = nodePositions[edge.source];
+                    const tPos = nodePositions[edge.target];
+                    if (!sPos || !tPos) return null;
+                    const x1 = sPos.x + NODE_W;
+                    const y1 = sPos.y + NODE_H / 2;
+                    const x2 = tPos.x;
+                    const y2 = tPos.y + NODE_H / 2;
+                    const lx = (x1 + x2) / 2;
+                    const ly = (y1 + y2) / 2 - 4;
+                    const pillW = Math.max(46, edge.relation.length * 11 + 14);
+                    return (
+                      <g key={`lbl-${edge.id}`} transform={`translate(${lx}, ${ly})`} style={{ pointerEvents: 'none' }}>
+                        <rect
+                          x={-pillW / 2}
+                          y="-9"
+                          width={pillW}
+                          height="16"
+                          rx="3"
+                          fill={isDark ? '#161616' : '#f6f3ec'}
+                          stroke="rgba(255, 145, 0, 0.5)"
+                          strokeWidth="0.9"
+                        />
+                        <text
+                          x="0"
+                          y="2.5"
+                          textAnchor="middle"
+                          fontSize="9.5"
+                          fontWeight="700"
+                          fill="#ff9100"
+                        >
+                          {edge.relation}
+                        </text>
+                      </g>
+                    );
+                  })}
               </g>
             </svg>
 
-            {/* 左下角缩放控件 */}
-            <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-xl border border-slate-200 bg-white/95 p-1 shadow-xs backdrop-blur-xs">
-              <button
-                type="button"
-                title="缩小"
-                onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.1).toFixed(2))))}
-                className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
-              >
-                <ZoomOut className="h-3.5 w-3.5" />
-              </button>
-              <span className="px-1.5 text-[11px] font-semibold text-slate-600">
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                type="button"
-                title="放大"
-                onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.1).toFixed(2))))}
-                className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
-              >
-                <ZoomIn className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                title="复位视图"
-                onClick={() => {
-                  setZoom(1);
-                  setPan({ x: 0, y: 0 });
-                  setDragPositions({});
-                }}
-                className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
-            </div>
+            {/* 底部居中悬浮建筑 Dock */}
+            <div className="absolute bottom-3.5 left-1/2 z-10 -translate-x-1/2">
+              <div className="arch-halftone-frame rounded-[10px] p-1">
+                <div className="flex items-center gap-1 rounded-[6px] border border-white/15 bg-[#191919] px-2 py-1 text-xs text-[#f1eee7]">
+                  <button
+                    type="button"
+                    title="缩小画布"
+                    onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.1).toFixed(2))))}
+                    className="rounded-[4px] p-1.5 text-[#cbcbcb] hover:bg-white/10 hover:text-[#f1eee7]"
+                  >
+                    <ZoomOut className="h-3.5 w-3.5" />
+                  </button>
+                  <span className="min-w-[42px] text-center font-mono text-[11px] font-semibold text-[#ff9100]">
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    title="放大画布"
+                    onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.1).toFixed(2))))}
+                    className="rounded-[4px] p-1.5 text-[#cbcbcb] hover:bg-white/10 hover:text-[#f1eee7]"
+                  >
+                    <ZoomIn className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    title="复位画布视图"
+                    onClick={() => {
+                      setZoom(1);
+                      setPan({ x: 0, y: 0 });
+                      setDragPositions({});
+                    }}
+                    className="inline-flex items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] text-[#cbcbcb] hover:bg-white/10 hover:text-[#f1eee7]"
+                  >
+                    <Maximize2 className="h-3 w-3" />
+                    <span className="hidden sm:inline">复位</span>
+                  </button>
 
-            <div className="pointer-events-none absolute right-3 bottom-3 rounded-lg bg-white/90 px-2.5 py-1 text-[11px] text-slate-500 shadow-2xs">
-              提示：点击节点查看要点 · 拖拽节点微调位置 · 滚轮缩放画布
+                  <span className="mx-1 h-4 w-px bg-white/15" />
+
+                  <button
+                    type="button"
+                    onClick={() => setWeakOnly((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      weakOnly
+                        ? 'border-rose-500/60 bg-rose-500/20 text-rose-200'
+                        : 'border-transparent text-[#cbcbcb] hover:bg-white/10 hover:text-[#f1eee7]'
+                    }`}
+                  >
+                    <AlertTriangle className={`h-3 w-3 ${weakOnly ? 'text-rose-400' : 'text-[#ff9100]'}`} />
+                    <span>薄弱点 ({weakCount})</span>
+                  </button>
+
+                  <span className="mx-1 h-4 w-px bg-white/15" />
+
+                  <button
+                    type="button"
+                    onClick={handleExportSvg}
+                    className="inline-flex items-center gap-1 rounded-[4px] bg-white/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-[#f1eee7] hover:bg-[#ff9100] hover:text-[#191919]"
+                  >
+                    <Download className="h-3 w-3" />
+                    <span>SVG</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        {/* 右侧节点详情抽屉 */}
-        <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-4">
+        {/* 右侧技术节点检查器 */}
+        <div className="arch-panel flex flex-col justify-between rounded-lg p-5 lg:col-span-4">
           {activeSelectedNode ? (
             <div className="flex h-full flex-col justify-between space-y-4">
               <div className="space-y-4">
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
-                      {activeSelectedNode.chapter}
+                  <div className="flex items-center justify-between gap-2 border-b border-dashed border-[var(--border-subtle)] pb-2.5">
+                    <span className="font-mono text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                      NODE_SPEC // {activeSelectedNode.chapter}
                     </span>
                     <span
-                      className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                      className={`rounded-[4px] border px-2 py-0.5 font-mono text-[10px] font-semibold ${
                         MASTERY_STYLE[activeSelectedNode.mastery].badge
                       }`}
                     >
                       {MASTERY_STYLE[activeSelectedNode.mastery].label}
                     </span>
                   </div>
-                  <h2 className="mt-2 text-lg font-bold text-slate-900">
+                  <h2 className="mt-3 text-lg font-bold tracking-tight text-[var(--ink-primary)]">
                     {activeSelectedNode.label}
                   </h2>
-                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-secondary)]">
                     {activeSelectedNode.summary}
                   </p>
                 </div>
 
                 {/* 一键切换掌握度 */}
                 <div>
-                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                    标记我的掌握状态
+                  <p className="mb-1.5 font-mono text-[10px] font-semibold tracking-wider text-[var(--ink-muted)] uppercase">
+                    MASTERY STATUS // 标记掌握度
                   </p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {(
@@ -634,11 +746,13 @@ export function KnowledgeGraphView({
                         <button
                           key={status}
                           type="button"
-                          onClick={() => onUpdateNodeMastery(activeCourse.id, activeSelectedNode.id, status)}
-                          className={`flex items-center justify-center gap-1 rounded-xl border py-1.5 text-xs font-medium transition-all ${
+                          onClick={() =>
+                            onUpdateNodeMastery(activeCourse.id, activeSelectedNode.id, status)
+                          }
+                          className={`flex items-center justify-center gap-1 rounded-[4px] border py-1.5 text-xs font-medium transition-colors ${
                             active
-                              ? MASTERY_STYLE[status].badge + ' ring-1 ring-current'
-                              : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                              ? `${MASTERY_STYLE[status].badge} ring-1 ring-current`
+                              : 'border-[var(--border-subtle)] bg-[var(--bg-surface-2)] text-[var(--ink-secondary)] hover:border-[var(--border-strong)]'
                           }`}
                         >
                           <Icon className="h-3.5 w-3.5" />
@@ -656,44 +770,46 @@ export function KnowledgeGraphView({
                     ret.urgency === 'critical'
                       ? 'bg-rose-500'
                       : ret.urgency === 'due'
-                      ? 'bg-amber-500'
-                      : 'bg-teal-500';
+                      ? 'bg-[#ff9100]'
+                      : 'bg-emerald-500';
                   return (
-                    <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3">
+                    <div className="arch-surface-2 rounded-lg p-3.5">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                          <BrainCircuit className="h-3.5 w-3.5 text-blue-600" />
+                        <span className="flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--ink-primary)]">
+                          <BrainCircuit className="h-3.5 w-3.5 text-[#ff9100]" />
                           <span>记忆保留率：{ret.retention}%</span>
                         </span>
                         <button
                           type="button"
                           onClick={() => onReviewNode(activeCourse.id, activeSelectedNode.id)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-blue-700"
+                          className="inline-flex items-center gap-1 rounded-[4px] bg-[#ff9100] px-2.5 py-1 font-mono text-[11px] font-bold text-[#191919] transition-opacity hover:opacity-90"
                         >
                           <Check className="h-3 w-3" />
                           <span>打卡复习</span>
                         </button>
                       </div>
-                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                      <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
                         <div
                           className={`h-full rounded-full transition-all ${barColor}`}
                           style={{ width: `${ret.retention}%` }}
                         />
                       </div>
-                      <p className="mt-1.5 text-[11px] text-slate-600">
-                        第 {ret.stage + 1} 轮记忆周期 · 已间隔 {ret.elapsedDays} 天 · {ret.nextReviewLabel}
+                      <p className="mt-1.5 font-mono text-[10px] text-[var(--ink-muted)]">
+                        STAGE {ret.stage + 1} · {ret.elapsedDays}D ELAPSED · {ret.nextReviewLabel}
                       </p>
                     </div>
                   );
                 })()}
 
                 {/* 核心要点 */}
-                <div className="rounded-xl bg-slate-50 p-3">
-                  <h3 className="text-xs font-bold text-slate-800">核心考点与要点</h3>
-                  <ul className="mt-1.5 space-y-1">
+                <div className="arch-surface-2 rounded-lg p-3">
+                  <h3 className="font-mono text-[10px] font-bold tracking-wider text-[var(--ink-primary)] uppercase">
+                    KEY POINTS // 核心考点与要点
+                  </h3>
+                  <ul className="mt-2 space-y-1.5">
                     {activeSelectedNode.keyPoints.map((kp, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5 text-xs text-slate-700">
-                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-blue-500" />
+                      <li key={idx} className="flex items-start gap-2 text-xs text-[var(--ink-secondary)]">
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-[#ff9100]" />
                         <span>{kp}</span>
                       </li>
                     ))}
@@ -701,12 +817,17 @@ export function KnowledgeGraphView({
                 </div>
 
                 {/* 常见易错点 */}
-                <div className="rounded-xl border border-rose-100 bg-rose-50/50 p-3">
-                  <h3 className="text-xs font-bold text-rose-800">高频易错预警</h3>
-                  <ul className="mt-1.5 space-y-1">
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/8 p-3">
+                  <h3 className="font-mono text-[10px] font-bold tracking-wider text-rose-700 uppercase dark:text-rose-300">
+                    PITFALLS // 高频易错预警
+                  </h3>
+                  <ul className="mt-2 space-y-1.5">
                     {activeSelectedNode.commonPitfalls.map((pf, idx) => (
-                      <li key={idx} className="flex items-start gap-1.5 text-xs text-rose-700">
-                        <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300"
+                      >
+                        <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-rose-500" />
                         <span>{pf}</span>
                       </li>
                     ))}
@@ -716,16 +837,16 @@ export function KnowledgeGraphView({
                 {/* 关联错题记录 */}
                 <div>
                   <div className="flex items-center justify-between">
-                    <h3 className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-                      <Bug className="h-3.5 w-3.5 text-rose-600" />
+                    <h3 className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-[var(--ink-primary)]">
+                      <Bug className="h-3.5 w-3.5 text-rose-500" />
                       <span>挂载错题 ({selectedNodeDebugs.length})</span>
                     </h3>
                     <button
                       type="button"
                       onClick={() => onJumpToVaultWithNode(activeCourse.id, activeSelectedNode.id)}
-                      className="text-[11px] font-medium text-blue-600 hover:underline"
+                      className="font-mono text-[11px] font-semibold text-[#ff9100] hover:underline"
                     >
-                      去错题库查看 →
+                      去错题库 →
                     </button>
                   </div>
                   {selectedNodeDebugs.length > 0 ? (
@@ -735,17 +856,17 @@ export function KnowledgeGraphView({
                           key={d.id}
                           type="button"
                           onClick={() => onJumpToVaultWithNode(activeCourse.id, activeSelectedNode.id)}
-                          className="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-xs hover:border-blue-300 hover:bg-blue-50/40"
+                          className="block w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-left text-xs transition-colors hover:border-[#ff9100]"
                         >
-                          <p className="font-semibold text-slate-800 line-clamp-1">{d.title}</p>
-                          <p className="mt-0.5 font-mono text-[10px] text-rose-600 line-clamp-1">
+                          <p className="line-clamp-1 font-semibold text-[var(--ink-primary)]">{d.title}</p>
+                          <p className="mt-0.5 line-clamp-1 font-mono text-[10px] text-rose-600 dark:text-rose-400">
                             {d.errorMessage}
                           </p>
                         </button>
                       ))}
                     </div>
                   ) : (
-                    <p className="mt-1.5 text-xs text-slate-400">
+                    <p className="mt-1.5 text-xs text-[var(--ink-muted)]">
                       该知识点暂无挂载 Debug 记录，可在实验工作台或错题库关联添加。
                     </p>
                   )}
@@ -755,14 +876,14 @@ export function KnowledgeGraphView({
               <button
                 type="button"
                 onClick={() => onJumpToLab(activeCourse.id)}
-                className="w-full rounded-xl bg-slate-900 py-2.5 text-xs font-semibold text-white hover:bg-slate-800"
+                className="w-full rounded-[4px] bg-[#191919] py-2.5 text-xs font-semibold text-[#f1eee7] transition-colors hover:bg-[#ff9100] hover:text-[#191919] dark:border dark:border-white/20"
               >
                 前往《{activeCourse.name}》实验工作台 →
               </button>
             </div>
           ) : (
-            <div className="flex h-full items-center justify-center text-xs text-slate-400">
-              请在左侧图谱中点击任意知识节点
+            <div className="flex h-full items-center justify-center font-mono text-xs text-[var(--ink-muted)]">
+              SELECT A NODE ON GRAPH
             </div>
           )}
         </div>
@@ -770,17 +891,31 @@ export function KnowledgeGraphView({
 
       {/* 从笔记生成新课程图谱模态框 */}
       {showGenModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-blue-600" />
-                <h2 className="text-base font-bold text-slate-900">从课堂笔记 / 提纲一键生成知识图谱</h2>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-[3px]"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowGenModal(false);
+          }}
+        >
+          <div className="arch-panel w-full max-w-xl overflow-hidden rounded-lg">
+            <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-6 py-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 items-center justify-center rounded-[4px] bg-[#191919] text-[#ff9100]">
+                  <Sparkles className="h-4 w-4" />
+                </span>
+                <div>
+                  <h2 className="text-sm font-bold text-[var(--ink-primary)]">
+                    从课堂笔记 / 提纲一键生成知识图谱
+                  </h2>
+                  <p className="font-mono text-[10px] text-[var(--ink-muted)] uppercase">
+                    MARKDOWN &amp; DEPENDENCY PARSER
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setShowGenModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+                className="rounded-[4px] p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-surface-2)] hover:text-[var(--ink-primary)]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -788,19 +923,21 @@ export function KnowledgeGraphView({
 
             <div className="space-y-4 px-6 py-5">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">课程名称</label>
+                <label className="mb-1 block font-mono text-[11px] font-semibold text-[var(--ink-secondary)]">
+                  课程名称 *
+                </label>
                 <input
                   type="text"
                   value={genCourseName}
                   onChange={(e) => setGenCourseName(e.target.value)}
                   placeholder="例如：计算机组成原理 / 数据库系统"
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-3 py-2 text-xs text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-700">
+                  <label className="font-mono text-[11px] font-semibold text-[var(--ink-secondary)]">
                     粘贴 Markdown 笔记、提纲或箭头链路
                   </label>
                   <div className="flex items-center gap-2">
@@ -810,11 +947,11 @@ export function KnowledgeGraphView({
                         setGenCourseName('计算机组成原理');
                         setGenNotes(SAMPLE_NOTE_TEMPLATE);
                       }}
-                      className="text-xs font-medium text-blue-600 hover:underline"
+                      className="font-mono text-[11px] font-semibold text-[#ff9100] hover:underline"
                     >
                       填入示例笔记
                     </button>
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 px-2 py-0.5 text-xs text-slate-600 hover:bg-slate-50">
+                    <label className="inline-flex cursor-pointer items-center gap-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] px-2 py-0.5 text-xs text-[var(--ink-secondary)] hover:border-[#ff9100]">
                       <FileUp className="h-3 w-3" />
                       <span>上传 .md/.txt</span>
                       <input
@@ -831,20 +968,20 @@ export function KnowledgeGraphView({
                   value={genNotes}
                   onChange={(e) => setGenNotes(e.target.value)}
                   placeholder="支持 Markdown 标题 (# / ##)、编号列表，或使用 A -> B -> C 描述知识依赖链..."
-                  className="w-full rounded-xl border border-slate-200 p-3 font-mono text-xs leading-relaxed focus:border-blue-500 focus:outline-none"
+                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[#141414] p-3 font-mono text-xs leading-relaxed text-[#f1eee7] placeholder:text-[#8a8882] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-100 px-6 py-4">
-              <span className="text-[11px] text-slate-500">
-                当前引擎：{aiConfig.enabled && aiConfig.apiKey ? aiConfig.model : '本地智能抽取引擎'}
+            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-6 py-3.5">
+              <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                ENGINE: {aiConfig.enabled && aiConfig.apiKey ? aiConfig.model : 'LOCAL STATIC PARSER'}
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowGenModal(false)}
-                  className="rounded-xl px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                  className="rounded-[4px] px-4 py-2 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-surface-2)]"
                 >
                   取消
                 </button>
@@ -852,10 +989,10 @@ export function KnowledgeGraphView({
                   type="button"
                   disabled={generating}
                   onClick={handleGenerateGraph}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#ff9100] px-4 py-2 font-mono text-xs font-bold text-[#191919] transition-opacity hover:opacity-90 disabled:opacity-60"
                 >
                   {generating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>开始构建图谱</span>
+                  <span>构建图谱</span>
                 </button>
               </div>
             </div>
