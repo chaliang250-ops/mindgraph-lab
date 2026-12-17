@@ -218,7 +218,7 @@ export function LabWorkbenchView({
   };
 
   return (
-    <div className="arch-fade-in mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6">
+    <div className="arch-fade-in mx-auto flex w-full max-w-[2320px] flex-1 flex-col gap-4 px-3 py-4 sm:px-5 lg:px-7">
       {/* 顶部学术诚信双闸门横幅 */}
       <div className="arch-panel flex flex-col justify-between gap-3 rounded-lg px-5 py-3.5 lg:flex-row lg:items-center">
         <div className="flex items-start gap-3">
@@ -277,11 +277,11 @@ export function LabWorkbenchView({
       )}
 
       {/* 双栏工作台：左侧深色 IDE + 右侧建筑编辑风报告审校 */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="grid flex-1 grid-cols-1 items-stretch gap-5 lg:grid-cols-12">
         {/* 左侧：仿 SOTD #the-repo 暗色 IDE 面板 */}
-        <div className="lg:col-span-6">
-          <div className="arch-halftone-frame overflow-hidden rounded-[10px] p-1">
-            <div className="overflow-hidden rounded-[6px] border border-white/12 bg-[#191919] text-[#f1eee7]">
+        <div className="flex flex-col lg:col-span-6">
+          <div className="arch-halftone-frame flex flex-1 flex-col overflow-hidden rounded-[10px] p-1">
+            <div className="flex flex-1 flex-col overflow-hidden rounded-[6px] border border-white/12 bg-[#191919] text-[#f1eee7]">
               {/* IDE 顶部标题栏 */}
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/12 bg-[#141414] px-3.5 py-2">
                 <div className="flex items-center gap-2">
@@ -347,28 +347,28 @@ export function LabWorkbenchView({
               </div>
 
               {/* 带等宽行号的代码编辑器 */}
-              <div className="border-b border-white/10">
-                <div className="flex items-center justify-between border-b border-white/8 bg-[#191919] px-3.5 py-1.5 font-mono text-[10px]">
+              <div className="flex flex-1 flex-col border-b border-white/10">
+                <div className="flex shrink-0 items-center justify-between border-b border-white/8 bg-[#191919] px-3.5 py-1.5 font-mono text-[10px]">
                   <span className="text-[#8a8882]">SOURCE CODE // 本人实操代码 *</span>
                   <span className={gate1Ready ? 'text-emerald-400' : 'text-[#ff9100]'}>
                     CHARS: {cleanCodeLen} / 20+
                   </span>
                 </div>
-                <div className="flex bg-[#141414]">
+                <div className="flex min-h-[260px] flex-1 bg-[#141414]">
                   <div
                     aria-hidden="true"
-                    className="w-9 shrink-0 border-r border-white/8 bg-[#161616] py-3 text-right font-mono text-[11px] leading-[1.6] text-[#5b5a56] select-none pr-2"
+                    className="w-9 shrink-0 overflow-hidden border-r border-white/8 bg-[#161616] py-3 pr-2 text-right font-mono text-[11px] leading-[1.6] text-[#5b5a56] select-none"
                   >
-                    {Array.from({ length: Math.min(codeLineCount, 12) }).map((_, i) => (
+                    {Array.from({ length: Math.min(Math.max(codeLineCount, 12), 28) }).map((_, i) => (
                       <div key={i}>{String(i + 1).padStart(2, '0')}</div>
                     ))}
                   </div>
                   <textarea
-                    rows={8}
+                    rows={10}
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="// 请粘贴你自己编写调试的实验源码..."
-                    className="w-full resize-y bg-[#141414] p-3 font-mono text-xs leading-[1.6] text-[#f1eee7] placeholder:text-[#5b5a56] focus:outline-none"
+                    className="min-h-[260px] w-full flex-1 resize-y bg-[#141414] p-3 font-mono text-xs leading-[1.6] text-[#f1eee7] placeholder:text-[#5b5a56] focus:outline-none"
                   />
                 </div>
               </div>

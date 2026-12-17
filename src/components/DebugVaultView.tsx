@@ -203,7 +203,7 @@ export function DebugVaultView({
   };
 
   return (
-    <div className="arch-fade-in mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6">
+    <div className="arch-fade-in mx-auto w-full max-w-[2320px] space-y-4 px-3 py-4 sm:px-5 lg:px-7">
       {/* 顶部建筑筛选条与标签云 */}
       <div className="arch-panel space-y-3 rounded-lg p-4">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -316,7 +316,7 @@ export function DebugVaultView({
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 min-[1900px]:grid-cols-2">
           {filteredEntries.map((entry) => {
             const course = courseMap.get(entry.courseId);
             const node = course?.nodes.find((n) => n.id === entry.nodeId);

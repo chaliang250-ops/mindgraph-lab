@@ -109,6 +109,39 @@ function computeLayout(nodes: GraphNode[]): Record<string, { x: number; y: numbe
   return pos;
 }
 
+function computeFitTransform(
+  positions: Record<string, { x: number; y: number }>,
+  viewW: number,
+  viewH: number,
+): { zoom: number; pan: { x: number; y: number } } {
+  const vals = Object.values(positions);
+  if (vals.length === 0 || viewW <= 80 || viewH <= 80) {
+    return { zoom: 1, pan: { x: 0, y: 0 } };
+  }
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of vals) {
+    if (p.x < minX) minX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.x + NODE_W > maxX) maxX = p.x + NODE_W;
+    if (p.y + NODE_H > maxY) maxY = p.y + NODE_H;
+  }
+  const graphW = Math.max(1, maxX - minX);
+  const graphH = Math.max(1, maxY - minY);
+  const padX = Math.max(36, Math.round(viewW * 0.045));
+  const padTop = 36;
+  const padBottom = 86;
+  const availW = Math.max(200, viewW - padX * 2);
+  const availH = Math.max(200, viewH - padTop - padBottom);
+  const rawZoom = Math.min(availW / graphW, availH / graphH);
+  const zoom = Math.min(1.35, Math.max(0.65, Number(rawZoom.toFixed(2))));
+  const panX = Math.round((viewW - graphW * zoom) / 2 - minX * zoom);
+  const panY = Math.round(padTop + (availH - graphH * zoom) / 2 - minY * zoom);
+  return { zoom, pan: { x: panX, y: panY } };
+}
+
 const SAMPLE_NOTE_TEMPLATE = `# 计算机组成原理核心脉络
 - 冯诺依曼体系结构 -> 指令流水线 -> Cache 高速缓存 -> 虚拟地址映射
 ## 指令周期
@@ -138,10 +171,13 @@ export function KnowledgeGraphView({
   const [weakOnly, setWeakOnly] = useState(false);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
 
-  // 画布缩放、平移与节点临时拖拽坐标
+  // 画布缩放、平移、自适应容器尺寸与节点临时拖拽坐标
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [canvasSize, setCanvasSize] = useState({ w: 1000, h: 560 });
   const [dragPositions, setDragPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const userInteractedRef = useRef(false);
+  const canvasWrapRef = useRef<HTMLDivElement>(null);
   const panDragRef = useRef<{ active: boolean; startX: number; startY: number; origX: number; origY: number }>({
     active: false,
     startX: 0,
@@ -164,14 +200,44 @@ export function KnowledgeGraphView({
   const [genNotes, setGenNotes] = useState('');
   const [generating, setGenerating] = useState(false);
 
-  // 切换课程时重置局部拖拽与视口
+  // 实时监听画布容器真实像素宽高，驱动自适应 SVG viewBox
+  useEffect(() => {
+    const el = canvasWrapRef.current;
+    if (!el) return;
+    const updateSize = (w: number, h: number) => {
+      const rw = Math.round(w);
+      const rh = Math.round(h);
+      if (rw > 100 && rh > 100) {
+        setCanvasSize((prev) => (prev.w === rw && prev.h === rh ? prev : { w: rw, h: rh }));
+      }
+    };
+    const rect = el.getBoundingClientRect();
+    updateSize(rect.width, rect.height);
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        updateSize(entry.contentRect.width, entry.contentRect.height);
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // 切换课程时重置交互与拖拽坐标，准备自适应居中
   useEffect(() => {
     setDragPositions({});
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    userInteractedRef.current = false;
   }, [activeCourse.id]);
 
   const basePositions = useMemo(() => computeLayout(activeCourse.nodes), [activeCourse.nodes]);
+
+  // 根据容器真实尺寸自动居中与缩放图谱（用户未手动拖拽缩放时）
+  useEffect(() => {
+    if (userInteractedRef.current) return;
+    const fit = computeFitTransform(basePositions, canvasSize.w, canvasSize.h);
+    setZoom(fit.zoom);
+    setPan(fit.pan);
+  }, [activeCourse.id, basePositions, canvasSize.w, canvasSize.h]);
 
   const nodePositions = useMemo(() => {
     const merged: Record<string, { x: number; y: number }> = { ...basePositions };
@@ -228,6 +294,7 @@ export function KnowledgeGraphView({
 
   const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
     if (nodeDragRef.current.id) {
+      userInteractedRef.current = true;
       const id = nodeDragRef.current.id;
       const dx = (e.clientX - nodeDragRef.current.startX) / zoom;
       const dy = (e.clientY - nodeDragRef.current.startY) / zoom;
@@ -243,6 +310,9 @@ export function KnowledgeGraphView({
     if (panDragRef.current.active) {
       const dx = e.clientX - panDragRef.current.startX;
       const dy = e.clientY - panDragRef.current.startY;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+        userInteractedRef.current = true;
+      }
       setPan({ x: panDragRef.current.origX + dx, y: panDragRef.current.origY + dy });
     }
   };
@@ -310,7 +380,7 @@ export function KnowledgeGraphView({
   const svgBadgeStroke = isDark ? '#191919' : '#faf8f4';
 
   return (
-    <div className="arch-fade-in mx-auto max-w-7xl space-y-4 px-3 py-4 sm:px-6">
+    <div className="arch-fade-in mx-auto flex w-full max-w-[2320px] flex-1 flex-col gap-4 px-3 py-4 sm:px-5 lg:px-7">
       {/* 顶部建筑工具栏 */}
       <div className="arch-panel flex flex-col gap-3 rounded-lg p-3.5 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
@@ -379,12 +449,12 @@ export function KnowledgeGraphView({
         </div>
       </div>
 
-      {/* 主体：左侧沉浸式 SVG 交互图谱 + 右侧节点详情检查器 */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      {/* 主体：左侧沉浸式自适应画布 + 右侧固定舒适宽检查器 */}
+      <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_430px]">
         {/* 左侧图谱画布 */}
-        <div className="arch-panel relative overflow-hidden rounded-lg lg:col-span-8">
+        <div className="arch-panel relative flex flex-col overflow-hidden rounded-lg lg:h-[calc(100vh-14.5rem)] lg:min-h-[520px]">
           {/* 顶部遥测信息条 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-2 text-xs">
+          <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-2 text-xs">
             <div className="flex items-center gap-2 font-mono text-[11px] text-[var(--ink-secondary)]">
               <span className="font-bold text-[var(--ink-primary)]">
                 {activeCourse.code} // {activeCourse.name}
@@ -408,16 +478,19 @@ export function KnowledgeGraphView({
             </div>
           </div>
 
-          <div className="arch-dot-grid relative h-[580px] w-full select-none">
+          <div
+            ref={canvasWrapRef}
+            className="arch-dot-grid relative min-h-[440px] flex-1 w-full select-none"
+          >
             {/* 右上角实时视口标尺 */}
             <div className="pointer-events-none absolute top-3 right-3 z-10 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]/90 px-2 py-0.5 font-mono text-[10px] text-[var(--ink-muted)] backdrop-blur-xs">
-              ZOOM {Math.round(zoom * 100)}% // DRAG NODE OR PAN
+              ZOOM {Math.round(zoom * 100)}% // {canvasSize.w}×{canvasSize.h}
             </div>
 
             <svg
               ref={svgRef}
               className="h-full w-full cursor-grab active:cursor-grabbing"
-              viewBox="0 0 1220 540"
+              viewBox={`0 0 ${canvasSize.w} ${canvasSize.h}`}
               onMouseDown={handleSvgMouseDown}
               onMouseMove={handleSvgMouseMove}
               onMouseUp={handleSvgMouseUp}
@@ -426,6 +499,7 @@ export function KnowledgeGraphView({
                 // 按住 Ctrl/Cmd 时放行给全局 UI 缩放监听
                 if (e.ctrlKey || e.metaKey) return;
                 e.preventDefault();
+                userInteractedRef.current = true;
                 const delta = e.deltaY < 0 ? 0.08 : -0.08;
                 setZoom((z) => Math.min(1.6, Math.max(0.65, Number((z + delta).toFixed(2)))));
               }}
@@ -455,7 +529,14 @@ export function KnowledgeGraphView({
                 </marker>
               </defs>
 
-              <rect data-canvas-bg="1" x="0" y="0" width="1220" height="540" fill="transparent" />
+              <rect
+                data-canvas-bg="1"
+                x="0"
+                y="0"
+                width={canvasSize.w}
+                height={canvasSize.h}
+                fill="transparent"
+              />
 
               <g transform={`translate(${pan.x}, ${pan.y}) scale(${zoom})`}>
                 {/* 连线 */}
@@ -641,7 +722,10 @@ export function KnowledgeGraphView({
                   <button
                     type="button"
                     title="缩小画布"
-                    onClick={() => setZoom((z) => Math.max(0.65, Number((z - 0.1).toFixed(2))))}
+                    onClick={() => {
+                      userInteractedRef.current = true;
+                      setZoom((z) => Math.max(0.65, Number((z - 0.1).toFixed(2))));
+                    }}
                     className="rounded-[4px] p-1.5 text-[#cbcbcb] hover:bg-white/10 hover:text-[#f1eee7]"
                   >
                     <ZoomOut className="h-3.5 w-3.5" />
@@ -652,18 +736,23 @@ export function KnowledgeGraphView({
                   <button
                     type="button"
                     title="放大画布"
-                    onClick={() => setZoom((z) => Math.min(1.6, Number((z + 0.1).toFixed(2))))}
+                    onClick={() => {
+                      userInteractedRef.current = true;
+                      setZoom((z) => Math.min(1.6, Number((z + 0.1).toFixed(2))));
+                    }}
                     className="rounded-[4px] p-1.5 text-[#cbcbcb] hover:bg-white/10 hover:text-[#f1eee7]"
                   >
                     <ZoomIn className="h-3.5 w-3.5" />
                   </button>
                   <button
                     type="button"
-                    title="复位画布视图"
+                    title="自动适配并复位画布"
                     onClick={() => {
-                      setZoom(1);
-                      setPan({ x: 0, y: 0 });
+                      userInteractedRef.current = false;
                       setDragPositions({});
+                      const fit = computeFitTransform(basePositions, canvasSize.w, canvasSize.h);
+                      setZoom(fit.zoom);
+                      setPan(fit.pan);
                     }}
                     className="inline-flex items-center gap-1 rounded-[4px] px-2 py-1 text-[11px] text-[#cbcbcb] hover:bg-white/10 hover:text-[#f1eee7]"
                   >
@@ -703,7 +792,7 @@ export function KnowledgeGraphView({
         </div>
 
         {/* 右侧技术节点检查器 */}
-        <div className="arch-panel flex flex-col justify-between rounded-lg p-5 lg:col-span-4">
+        <div className="arch-panel flex flex-col justify-between overflow-y-auto rounded-lg p-5 lg:h-[calc(100vh-14.5rem)] lg:min-h-[520px]">
           {activeSelectedNode ? (
             <div className="flex h-full flex-col justify-between space-y-4">
               <div className="space-y-4">

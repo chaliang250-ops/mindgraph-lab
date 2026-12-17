@@ -299,7 +299,7 @@ export function App() {
         )}
       </div>
 
-      <div className="relative z-10 min-h-screen">
+      <div className="relative z-10 flex min-h-screen flex-col">
         <Navbar
           activeTab={activeTab}
           onTabChange={(tab) => {
@@ -321,7 +321,7 @@ export function App() {
           onOpenAppearanceModal={() => setShowAppearanceModal(true)}
         />
 
-        <main className="pb-12">
+        <main className="flex flex-1 flex-col pb-5">
           {activeTab === 'graph' && (
             <KnowledgeGraphView
               courses={state.courses}

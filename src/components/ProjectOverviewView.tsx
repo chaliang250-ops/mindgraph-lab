@@ -168,7 +168,7 @@ export function ProjectOverviewView({
   };
 
   return (
-    <div className="arch-fade-in mx-auto max-w-7xl space-y-5 px-3 py-4 sm:px-6">
+    <div className="arch-fade-in mx-auto w-full max-w-[2320px] space-y-5 px-3 py-4 sm:px-5 lg:px-7">
       {/* 顶部标志性票据切口 Hero 卡 (Content Architecture SOTD Ticket Blueprint) */}
       <div className="arch-ticket-card rounded-lg">
         {/* 桌面端中间虚线接缝半圆切口 */}

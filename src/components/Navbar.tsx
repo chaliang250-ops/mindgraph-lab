@@ -61,8 +61,8 @@ export function Navbar({
   const tickerText = `${telemetrySegments.join('  //  ')}  //  `;
 
   return (
-    <header className="sticky top-0 z-30 px-3 pt-2.5 sm:px-6">
-      <div className="mx-auto max-w-7xl">
+    <header className="sticky top-0 z-30 px-3 pt-2.5 sm:px-5 lg:px-7">
+      <div className="mx-auto w-full max-w-[2320px]">
         <div className="arch-halftone-frame overflow-hidden rounded-[12px] p-1">
           <div className="overflow-hidden rounded-[8px] border border-white/12 bg-[#191919] text-[#f1eee7]">
             {/* 主导航行 */}
