@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertOctagon,
   Bug,
@@ -9,6 +9,7 @@ import {
   FileText,
   ImagePlus,
   Loader2,
+  Maximize2,
   ShieldCheck,
   Sparkles,
   Terminal,
@@ -62,6 +63,16 @@ export function LabWorkbenchView({
   const [generating, setGenerating] = useState(false);
   const [activeReport, setActiveReport] = useState<LabReportDraft | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showScreenshotLightbox, setShowScreenshotLightbox] = useState(false);
+
+  useEffect(() => {
+    if (!showScreenshotLightbox) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowScreenshotLightbox(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showScreenshotLightbox]);
 
   // 沉淀至错题库弹窗
   const [showSaveBugModal, setShowSaveBugModal] = useState(false);
@@ -347,14 +358,14 @@ export function LabWorkbenchView({
               </div>
 
               {/* 带等宽行号的代码编辑器 */}
-              <div className="flex flex-1 flex-col border-b border-white/10">
+              <div className="flex min-h-[220px] flex-[1_1_0%] flex-col border-b border-white/10">
                 <div className="flex shrink-0 items-center justify-between border-b border-white/8 bg-[#191919] px-3.5 py-1.5 font-mono text-[10px]">
                   <span className="text-[#8a8882]">SOURCE CODE // 本人实操代码 *</span>
                   <span className={gate1Ready ? 'text-emerald-400' : 'text-[#ff9100]'}>
                     CHARS: {cleanCodeLen} / 20+
                   </span>
                 </div>
-                <div className="flex min-h-[260px] flex-1 bg-[#141414]">
+                <div className="flex min-h-[190px] flex-1 overflow-hidden bg-[#141414]">
                   <div
                     aria-hidden="true"
                     className="w-9 shrink-0 overflow-hidden border-r border-white/8 bg-[#161616] py-3 pr-2 text-right font-mono text-[11px] leading-[1.6] text-[#5b5a56] select-none"
@@ -364,18 +375,18 @@ export function LabWorkbenchView({
                     ))}
                   </div>
                   <textarea
-                    rows={10}
+                    rows={8}
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="// 请粘贴你自己编写调试的实验源码..."
-                    className="min-h-[260px] w-full flex-1 resize-y bg-[#141414] p-3 font-mono text-xs leading-[1.6] text-[#f1eee7] placeholder:text-[#5b5a56] focus:outline-none"
+                    className="h-full min-h-[190px] w-full flex-1 resize-none bg-[#141414] p-3 font-mono text-xs leading-[1.6] text-[#f1eee7] placeholder:text-[#5b5a56] focus:outline-none"
                   />
                 </div>
               </div>
 
-              {/* 集成 Terminal 运行凭证区 */}
-              <div className="bg-[#161616] p-3.5">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              {/* 集成 Terminal 运行凭证区（1440px+双栏放大 + 灯箱预览） */}
+              <div className="flex min-h-[300px] flex-[1.05_1_0%] flex-col bg-[#161616] p-4">
+                <div className="mb-2.5 flex shrink-0 flex-wrap items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 font-mono text-[10px] font-bold tracking-wider text-[#cbcbcb] uppercase">
                     <Terminal className="h-3.5 w-3.5 text-[#ff9100]" />
                     <span>TERMINAL // 运行结果凭证（截图或日志二选一）*</span>
@@ -404,28 +415,54 @@ export function LabWorkbenchView({
                   </div>
                 </div>
 
-                {screenshotDataUrl && (
-                  <div className="mb-2.5 overflow-hidden rounded-[4px] border border-white/15 bg-[#0e0e0e]">
-                    <img
-                      src={screenshotDataUrl}
-                      alt="终端运行截图预览"
-                      className="max-h-36 w-full object-contain"
+                {screenshotDataUrl ? (
+                  <div className="grid flex-1 grid-cols-1 gap-3 min-[1440px]:grid-cols-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowScreenshotLightbox(true)}
+                      title="点击放大查看终端运行截图"
+                      className="group relative flex min-h-[230px] cursor-zoom-in items-center justify-center overflow-hidden rounded-[6px] border border-white/15 bg-[#0e0e0e] p-2 transition-colors hover:border-[#ff9100]/70"
+                    >
+                      <img
+                        src={screenshotDataUrl}
+                        alt="终端运行截图预览"
+                        className="h-full max-h-[380px] w-full object-contain transition-transform duration-200 group-hover:scale-[1.01]"
+                      />
+                      <span className="pointer-events-none absolute top-2 right-2 inline-flex items-center gap-1 rounded-[4px] border border-white/15 bg-[#191919]/90 px-2 py-0.5 font-mono text-[10px] text-[#f1eee7] backdrop-blur-xs group-hover:border-[#ff9100] group-hover:text-[#ff9100]">
+                        <Maximize2 className="h-3 w-3" />
+                        <span>点击放大</span>
+                      </span>
+                    </button>
+
+                    <div className="flex min-h-[220px] flex-col rounded-[6px] border border-white/12 bg-[#121212] p-3">
+                      <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] text-[#ff9100]">
+                        <span>~/mindgraph-lab &gt; stdout / stderr</span>
+                        <span className="text-[#8a8882]">{terminalOutput.trim().length} CHARS</span>
+                      </div>
+                      <textarea
+                        rows={8}
+                        value={terminalOutput}
+                        onChange={(e) => setTerminalOutput(e.target.value)}
+                        placeholder="粘贴终端输出结果或编译报错日志（例如：gcc output / Python Traceback）..."
+                        className="w-full flex-1 resize-none bg-transparent font-mono text-xs leading-relaxed text-[#98c379] placeholder:text-[#5b5a56] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex min-h-[200px] flex-1 flex-col rounded-[6px] border border-white/12 bg-[#121212] p-3">
+                    <div className="mb-1.5 flex items-center justify-between font-mono text-[10px] text-[#ff9100]">
+                      <span>~/mindgraph-lab &gt; stdout / stderr</span>
+                      <span className="text-[#8a8882]">{terminalOutput.trim().length} CHARS</span>
+                    </div>
+                    <textarea
+                      rows={8}
+                      value={terminalOutput}
+                      onChange={(e) => setTerminalOutput(e.target.value)}
+                      placeholder="粘贴终端输出结果或编译报错日志（例如：gcc output / Python Traceback）..."
+                      className="w-full flex-1 resize-none bg-transparent font-mono text-xs leading-relaxed text-[#98c379] placeholder:text-[#5b5a56] focus:outline-none"
                     />
                   </div>
                 )}
-
-                <div className="rounded-[4px] border border-white/12 bg-[#121212] p-2.5">
-                  <div className="mb-1 font-mono text-[10px] text-[#ff9100]">
-                    ~/mindgraph-lab &gt; stdout / stderr
-                  </div>
-                  <textarea
-                    rows={3}
-                    value={terminalOutput}
-                    onChange={(e) => setTerminalOutput(e.target.value)}
-                    placeholder="粘贴终端输出结果或编译报错日志（例如：gcc output / Python Traceback）..."
-                    className="w-full bg-transparent font-mono text-xs text-[#98c379] placeholder:text-[#5b5a56] focus:outline-none"
-                  />
-                </div>
               </div>
 
               {/* IDE 底部状态条 & 提交按钮 */}
@@ -500,8 +537,8 @@ export function LabWorkbenchView({
           </div>
 
           {activeReport ? (
-            <div className="mt-4 flex-1 space-y-3.5">
-              <div>
+            <div className="mt-4 flex flex-1 flex-col gap-3.5">
+              <div className="flex flex-1 flex-col">
                 <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--ink-primary)]">
                   01 // 实验原理梳理
                 </label>
@@ -511,11 +548,11 @@ export function LabWorkbenchView({
                   onChange={(e) =>
                     setActiveReport({ ...activeReport, principleSection: e.target.value })
                   }
-                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
+                  className="min-h-[105px] w-full flex-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
-              <div>
+              <div className="flex flex-1 flex-col">
                 <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--ink-primary)]">
                   02 // 核心代码逻辑拆解
                 </label>
@@ -525,11 +562,11 @@ export function LabWorkbenchView({
                   onChange={(e) =>
                     setActiveReport({ ...activeReport, codeWalkthrough: e.target.value })
                   }
-                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
+                  className="min-h-[105px] w-full flex-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
-              <div>
+              <div className="flex flex-1 flex-col">
                 <label className="mb-1 block font-mono text-[11px] font-bold text-[var(--ink-primary)]">
                   03 // 报错诊断与踩坑自查
                 </label>
@@ -539,28 +576,28 @@ export function LabWorkbenchView({
                   onChange={(e) =>
                     setActiveReport({ ...activeReport, bugAnalysis: e.target.value })
                   }
-                  className="w-full rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
+                  className="min-h-[105px] w-full flex-1 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-surface-2)] p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
-              <div>
+              <div className="flex flex-1 flex-col">
                 <label className="mb-1 block font-mono text-[11px] font-bold text-[#ff9100]">
                   04 // 实验结论框架（保留学生个人实测思考留白）
                 </label>
                 <textarea
-                  rows={3}
+                  rows={4}
                   value={activeReport.conclusion}
                   onChange={(e) =>
                     setActiveReport({ ...activeReport, conclusion: e.target.value })
                   }
-                  className="w-full rounded-[4px] border border-dashed border-[#ff9100]/70 bg-[#ff9100]/8 p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
+                  className="min-h-[105px] w-full flex-1 rounded-[4px] border border-dashed border-[#ff9100]/70 bg-[#ff9100]/8 p-2.5 text-xs leading-relaxed text-[var(--ink-primary)] focus:border-[#ff9100] focus:outline-none"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={openSaveBugModal}
-                className="flex w-full items-center justify-center gap-2 rounded-[4px] border border-rose-500/40 bg-rose-500/10 py-2.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-300"
+                className="flex shrink-0 w-full items-center justify-center gap-2 rounded-[4px] border border-rose-500/40 bg-rose-500/10 py-2.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-500/20 dark:text-rose-300"
               >
                 <Bug className="h-4 w-4" />
                 <span>将本次调试踩坑一键沉淀至「错题代码库」并绑定知识节点</span>
@@ -728,6 +765,42 @@ export function LabWorkbenchView({
               >
                 确认绑定并入库
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 终端运行截图全屏灯箱预览 */}
+      {showScreenshotLightbox && screenshotDataUrl && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/82 p-4 backdrop-blur-xs sm:p-8"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setShowScreenshotLightbox(false);
+          }}
+        >
+          <div className="arch-halftone-frame relative max-w-[92vw] overflow-hidden rounded-[10px] p-1">
+            <div className="relative overflow-hidden rounded-[6px] border border-white/20 bg-[#0e0e0e]">
+              <div className="flex items-center justify-between border-b border-white/12 bg-[#191919] px-4 py-2.5 font-mono text-xs text-[#f1eee7]">
+                <span className="flex items-center gap-2">
+                  <Terminal className="h-3.5 w-3.5 text-[#ff9100]" />
+                  <span>RUNTIME PROOF // 终端运行截图高清预览</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="关闭大图预览"
+                  onClick={() => setShowScreenshotLightbox(false)}
+                  className="rounded-[4px] border border-white/15 bg-[#141414] p-1 text-[#cbcbcb] hover:border-[#ff9100] hover:text-[#ff9100]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="flex items-center justify-center p-3">
+                <img
+                  src={screenshotDataUrl}
+                  alt="终端运行截图高清大图"
+                  className="max-h-[80vh] max-w-[88vw] rounded-[4px] object-contain"
+                />
+              </div>
             </div>
           </div>
         </div>
